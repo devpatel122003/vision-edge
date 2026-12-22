@@ -29,7 +29,7 @@ rarely answer them:
 
 1. **Is a learned detector worth its cost?** A pixel difference against a
    mean image is tiny and fast. Deep feature detectors need a backbone,
-   memory for a feature bank and, measured here, 6 to 16 times the latency. When does that
+   memory for a feature bank and, measured here, 7 to 24 times the latency. When does that
    pay off?
 2. **Does the threshold survive the real world?** AUROC, the usual headline
    metric, ignores the threshold entirely. On a line, what matters is how
@@ -144,8 +144,9 @@ Source: [`benchmarks/20261222T032944Z-visa/results.jsonl`](benchmarks/20261222T0
 ## What this means in practice
 
 - Use a pixel baseline only when parts are fixtured and lighting is
-  controlled, and register images before differencing; it ran 6 to 16 times faster per
-  image than the feature detectors here, in a quarter of the memory.
+  controlled, and register images before differencing; with registration it still ran 2.4 to 8
+  times faster per image than the feature detectors here, in a fifth to a third
+  of the memory.
 - Prefer a patch-feature detector (PatchCore here) when position or
   appearance varies, but treat its threshold as something to maintain, not a
   constant.
@@ -303,13 +304,15 @@ calibration details; test labels cannot reach it, and a test proves that.
 more than the choice of detector.
 
 Speed and memory (CPU, 2 threads, full table in
-[BENCHMARKS.md](BENCHMARKS.md#5-latency-throughput-and-memory)): one 128 px image takes 1.5 ms
-with the pixel baseline, 9 to 18 ms with the patch detectors and 17 ms with
-PaDiM; at 224 px, 2.9 ms against 20 to 47 ms. Peak memory is about 140 MiB
-for the pixel baseline and 490 to 700 MiB for the backbone detectors. The
-latency per image comes mostly from the ResNet-18 forward pass, not from the
-nearest-neighbour search. The benchmark code can also time the backbone under
-ONNX Runtime and the aligned baseline; that run has not been made yet.
+[BENCHMARKS.md](BENCHMARKS.md#5-latency-throughput-and-memory)): one 128 px image takes 1.7 ms
+with the pixel baseline, 3.9 ms with the aligned pixel baseline, 12 to 31 ms
+with the patch detectors and 23 ms with PaDiM; at 224 px, 3.3 ms (13 ms
+aligned) against 32 to 78 ms. Peak memory is about 140 to 160 MiB for the
+pixel baselines and 490 to 740 MiB for the backbone detectors. Most of the
+time goes to the ResNet-18 forward pass, not the nearest-neighbour search,
+and running that backbone with ONNX Runtime instead of PyTorch makes the
+backbone detectors 1.2 to 2.3 times faster with the same scores (largest score
+change 1.8e-5 and no decision changed; section 6 of BENCHMARKS.md).
 
 ## Repository layout
 

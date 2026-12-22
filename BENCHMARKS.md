@@ -213,53 +213,92 @@ one configuration), one warmup batch, then every batch of the 80-image v2
 test set timed by stage; five repeats in alternating order; 2 intra-op
 threads. Inputs are the same encoded PNG bytes held in memory. "render" is
 the viewer's colour map and overlay. Setup (loading the bundle and weights) is
-measured separately and not included in latency. The benchmark code can also run
-backbone detectors with the backbone executed by ONNX Runtime and include
-`pixel-aligned`; the committed run predates both, so neither is timed below.
+measured separately and not included in latency. Backbone detectors at the
+default bank size are also timed with the ResNet-18 run by ONNX Runtime
+(opset 17, same bundle, same images); rows marked "(ONNX Runtime)". Their
+peak memory is higher because both runtimes are loaded in the process.
+
+One disclosure: during the last of the five repeats, other jobs on this
+machine (unpacking a dataset archive and regenerating these documents) shared
+the CPU for about a minute. Per configuration, that repeat's median divided
+by the median of the other four ranges from 0.60 to 1.28 (median 0.99). The
+same ratio for each of the other repeats ranges from 0.61 to 1.41, so the
+last repeat is no more off than the rest, and the run was kept.
 
 <!-- BEGIN GENERATED: bench -->
 | detector | px | bank | batch | p50 ms | p95 ms | p99 ms | stage p50 ms: decode / transform / embed / search / post / render | images/s (mean ± sd over repeats) | peak RSS MiB | model KiB | AUROC | samples |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| pixel | 128 | - | 1 | 1.51 | 2.08 | 3.52 | 0.54 / 0.06 / 0.00 / 0.34 / 0.07 / 0.48 | 638.8 ± 51.6 | 138 | 192 | 0.717 | 400 (5×) |
-| pixel | 128 | - | 8 | 11.74 | 13.65 | n/a | 3.70 / 0.74 / 0.00 / 3.21 / 0.32 / 3.61 | 671.1 ± 11.9 | 145 | 192 | 0.717 | 50 (5×) |
-| pixel | 224 | - | 1 | 2.87 | 3.54 | 4.91 | 0.55 / 0.20 / 0.00 / 1.02 / 0.13 / 0.91 | 339.3 ± 29.5 | 141 | 588 | 0.667 | 400 (5×) |
-| pixel | 224 | - | 8 | 25.10 | 31.27 | n/a | 3.84 / 2.29 / 0.00 / 10.67 / 0.99 / 6.80 | 314.4 ± 27.4 | 163 | 588 | 0.667 | 50 (5×) |
-| patch-v1 | 128 | 256 | 1 | 8.76 | 12.49 | 14.92 | 0.60 / 0.07 / 6.71 / 0.56 / 0.16 / 0.57 | 107.6 ± 11.7 | 488 | 128 | 0.986 | 400 (5×) |
-| patch-v1 | 128 | 256 | 8 | 63.55 | 84.77 | n/a | 3.93 / 0.61 / 52.05 / 3.23 / 0.54 / 3.65 | 120.3 ± 18.6 | 503 | 128 | 0.986 | 50 (5×) |
-| patch-v1 | 128 | 1024 | 1 | 9.10 | 13.72 | 14.70 | 0.59 / 0.07 / 6.68 / 0.97 / 0.17 / 0.56 | 102.0 ± 13.0 | 488 | 512 | 0.998 | 400 (5×) |
-| patch-v1 | 128 | 1024 | 8 | 64.54 | 76.32 | n/a | 3.84 / 0.59 / 49.19 / 6.46 / 0.55 / 3.65 | 121.7 ± 9.3 | 503 | 512 | 0.998 | 50 (5×) |
-| patch-v1 | 128 | 4096 | 1 | 11.20 | 17.02 | 17.83 | 0.61 / 0.08 / 6.77 / 2.91 / 0.18 / 0.56 | 82.1 ± 13.8 | 490 | 2048 | 0.999 | 400 (5×) |
-| patch-v1 | 128 | 4096 | 8 | 77.42 | 94.61 | n/a | 3.85 / 0.63 / 45.64 / 21.62 / 0.56 / 3.44 | 103.3 ± 10.6 | 507 | 2048 | 0.999 | 50 (5×) |
-| patch-v1 | 224 | 256 | 1 | 20.16 | 32.14 | 32.86 | 0.65 / 0.26 / 16.40 / 1.43 / 0.28 / 1.03 | 45.8 ± 7.8 | 488 | 128 | 0.956 | 400 (5×) |
-| patch-v1 | 224 | 256 | 8 | 164.72 | 187.16 | n/a | 3.82 / 2.21 / 140.32 / 8.16 / 1.21 / 6.58 | 49.2 ± 3.8 | 568 | 128 | 0.956 | 50 (5×) |
-| patch-v1 | 224 | 1024 | 1 | 21.85 | 27.79 | 33.52 | 0.66 / 0.27 / 16.64 / 2.84 / 0.31 / 1.02 | 44.0 ± 2.2 | 488 | 512 | 0.997 | 400 (5×) |
-| patch-v1 | 224 | 1024 | 8 | 170.39 | 190.07 | n/a | 3.86 / 2.25 / 136.49 / 18.78 / 1.17 / 6.62 | 46.8 ± 1.8 | 568 | 512 | 0.997 | 50 (5×) |
-| patch-v1 | 224 | 4096 | 1 | 28.27 | 36.15 | 40.91 | 0.65 / 0.29 / 16.85 / 8.77 / 0.32 / 1.04 | 34.2 ± 2.6 | 490 | 2048 | 0.998 | 400 (5×) |
-| patch-v1 | 224 | 4096 | 8 | 212.12 | 235.95 | n/a | 3.80 / 2.13 / 137.10 / 60.96 / 1.14 / 6.47 | 37.4 ± 1.6 | 573 | 2048 | 0.998 | 50 (5×) |
-| patchcore | 128 | 256 | 1 | 12.06 | 15.10 | 18.00 | 0.60 / 0.07 / 9.65 / 0.86 / 0.17 / 0.56 | 81.4 ± 5.0 | 488 | 384 | 0.984 | 400 (5×) |
-| patchcore | 128 | 256 | 8 | 70.11 | 93.98 | n/a | 3.80 / 0.59 / 56.20 / 5.61 / 0.51 / 3.43 | 110.5 ± 14.5 | 511 | 384 | 0.984 | 50 (5×) |
-| patchcore | 128 | 1024 | 1 | 13.60 | 20.52 | 21.44 | 0.62 / 0.07 / 9.96 / 2.02 / 0.20 / 0.58 | 68.9 ± 9.6 | 489 | 1536 | 1.000 | 400 (5×) |
-| patchcore | 128 | 1024 | 8 | 77.49 | 95.30 | n/a | 3.89 / 0.57 / 54.68 / 14.05 / 0.52 / 3.47 | 101.2 ± 8.5 | 506 | 1536 | 1.000 | 50 (5×) |
-| patchcore | 128 | 4096 | 1 | 18.22 | 22.76 | 26.34 | 0.64 / 0.08 / 9.95 / 6.54 / 0.23 / 0.60 | 52.9 ± 2.5 | 499 | 6144 | 1.000 | 400 (5×) |
-| patchcore | 128 | 4096 | 8 | 116.79 | 137.51 | n/a | 3.87 / 0.63 / 57.03 / 50.20 / 0.54 / 3.44 | 67.2 ± 4.7 | 505 | 6144 | 1.000 | 50 (5×) |
-| patchcore | 224 | 256 | 1 | 27.76 | 36.23 | 40.40 | 0.66 / 0.28 / 22.96 / 2.31 / 0.31 / 1.06 | 34.6 ± 1.4 | 488 | 384 | 1.000 | 400 (5×) |
-| patchcore | 224 | 256 | 8 | 206.76 | 228.35 | n/a | 3.82 / 2.21 / 178.10 / 15.39 / 1.18 / 6.71 | 38.0 ± 1.6 | 574 | 384 | 1.000 | 50 (5×) |
-| patchcore | 224 | 1024 | 1 | 30.93 | 38.59 | 42.38 | 0.65 / 0.27 / 22.76 / 5.72 / 0.31 / 1.03 | 31.4 ± 1.4 | 489 | 1536 | 1.000 | 400 (5×) |
-| patchcore | 224 | 1024 | 8 | 232.34 | 257.73 | n/a | 3.82 / 2.18 / 176.97 / 41.56 / 1.06 / 6.87 | 34.0 ± 0.4 | 578 | 1536 | 1.000 | 50 (5×) |
-| patchcore | 224 | 4096 | 1 | 47.10 | 58.12 | 64.85 | 0.66 / 0.29 / 23.48 / 20.83 / 0.33 / 1.09 | 20.6 ± 1.0 | 499 | 6144 | 1.000 | 400 (5×) |
-| patchcore | 224 | 4096 | 8 | 334.49 | 377.14 | n/a | 3.84 / 2.20 / 176.03 / 143.35 / 1.17 / 6.68 | 23.6 ± 1.0 | 594 | 6144 | 1.000 | 50 (5×) |
-| padim | 128 | - | 1 | 17.21 | 21.42 | 23.54 | 0.63 / 0.07 / 10.84 / 4.73 / 0.19 / 0.60 | 56.1 ± 1.4 | 535 | 40401 | 1.000 | 400 (5×) |
-| padim | 128 | - | 8 | 90.83 | 105.36 | n/a | 3.85 / 0.61 / 66.72 / 14.95 / 0.56 / 3.58 | 86.2 ± 4.5 | 543 | 40401 | 1.000 | 50 (5×) |
-| padim | 224 | - | 1 | 46.96 | 56.88 | 63.93 | 0.66 / 0.29 / 29.94 / 14.36 / 0.33 / 1.08 | 20.8 ± 1.0 | 698 | 123726 | 0.998 | 400 (5×) |
-| padim | 224 | - | 8 | 340.78 | 396.45 | n/a | 3.94 / 2.28 / 286.42 / 39.82 / 1.26 / 7.35 | 23.3 ± 1.4 | 736 | 123726 | 0.998 | 50 (5×) |
-| autoencoder | 128 | - | 1 | 3.65 | 5.48 | 7.53 | 0.54 / 0.06 / 1.95 / 0.47 / 0.08 / 0.51 | 256.8 ± 22.1 | 421 | 343 | 0.638 | 400 (5×) |
-| autoencoder | 128 | - | 8 | 23.23 | 27.62 | n/a | 3.82 / 0.57 / 11.75 / 3.11 / 0.39 / 3.47 | 336.2 ± 21.8 | 433 | 343 | 0.638 | 50 (5×) |
-| autoencoder | 224 | - | 1 | 7.18 | 9.57 | 11.03 | 0.57 / 0.21 / 4.10 / 1.22 / 0.15 / 0.86 | 134.3 ± 6.0 | 425 | 343 | 0.731 | 400 (5×) |
-| autoencoder | 224 | - | 8 | 64.96 | 75.40 | n/a | 3.80 / 2.16 / 40.58 / 10.41 / 1.12 / 6.64 | 121.5 ± 5.6 | 467 | 343 | 0.731 | 50 (5×) |
+| pixel | 128 | - | 1 | 1.66 | 2.31 | 4.20 | 0.59 / 0.07 / 0.00 / 0.36 / 0.07 / 0.54 | 566.1 ± 62.8 | 139 | 192 | 0.717 | 400 (5×) |
+| pixel | 128 | - | 8 | 14.72 | 17.50 | n/a | 4.28 / 0.98 / 0.00 / 3.93 / 0.37 / 4.72 | 539.3 ± 39.8 | 145 | 192 | 0.717 | 50 (5×) |
+| pixel | 224 | - | 1 | 3.27 | 5.84 | 10.56 | 0.62 / 0.21 / 0.00 / 1.15 / 0.14 / 1.06 | 277.6 ± 41.0 | 141 | 588 | 0.667 | 400 (5×) |
+| pixel | 224 | - | 8 | 29.21 | 36.84 | n/a | 4.31 / 2.61 / 0.00 / 11.63 / 1.15 / 8.82 | 268.7 ± 18.3 | 163 | 588 | 0.667 | 50 (5×) |
+| pixel-aligned | 128 | - | 1 | 3.85 | 5.12 | 8.07 | 0.60 / 0.07 / 0.00 / 2.50 / 0.06 / 0.56 | 248.8 ± 10.5 | 141 | 192 | 0.761 | 400 (5×) |
+| pixel-aligned | 128 | - | 8 | 32.58 | 40.77 | n/a | 4.36 / 0.92 / 0.00 / 22.03 / 0.34 / 4.80 | 238.5 ± 10.4 | 146 | 192 | 0.761 | 50 (5×) |
+| pixel-aligned | 224 | - | 1 | 13.42 | 18.91 | 27.79 | 0.72 / 0.26 / 0.00 / 11.10 / 0.15 / 1.14 | 72.6 ± 6.5 | 146 | 588 | 0.774 | 400 (5×) |
+| pixel-aligned | 224 | - | 8 | 99.66 | 125.13 | n/a | 4.26 / 2.86 / 0.00 / 80.56 / 0.94 / 9.18 | 79.8 ± 5.1 | 159 | 588 | 0.774 | 50 (5×) |
+| patch-v1 | 128 | 256 | 1 | 12.37 | 13.81 | 16.94 | 0.69 / 0.09 / 9.93 / 0.70 / 0.23 / 0.67 | 88.6 ± 14.6 | 488 | 128 | 0.986 | 400 (5×) |
+| patch-v1 | 128 | 256 | 8 | 85.75 | 93.86 | n/a | 4.18 / 0.66 / 73.00 / 3.51 / 0.59 / 4.15 | 100.4 ± 14.6 | 503 | 128 | 0.986 | 50 (5×) |
+| patch-v1 (ONNX Runtime) | 128 | 1024 | 1 | 8.39 | 10.33 | 11.72 | 0.70 / 0.08 / 5.26 / 1.42 / 0.20 / 0.70 | 123.6 ± 21.1 | 493 | 512 | 0.998 | 400 (5×) |
+| patch-v1 (ONNX Runtime) | 128 | 1024 | 8 | 59.60 | 67.48 | n/a | 4.46 / 0.72 / 40.06 / 9.18 / 0.67 / 4.53 | 146.2 ± 20.4 | 520 | 512 | 0.998 | 50 (5×) |
+| patch-v1 | 128 | 1024 | 1 | 13.40 | 14.94 | 17.61 | 0.72 / 0.09 / 10.16 / 1.41 / 0.25 / 0.70 | 83.7 ± 14.4 | 489 | 512 | 0.998 | 400 (5×) |
+| patch-v1 | 128 | 1024 | 8 | 95.28 | 102.28 | n/a | 4.24 / 0.69 / 74.69 / 9.69 / 0.63 / 4.29 | 88.7 ± 4.3 | 504 | 512 | 0.998 | 50 (5×) |
+| patch-v1 | 128 | 4096 | 1 | 17.65 | 21.33 | 22.65 | 0.73 / 0.10 / 10.57 / 5.13 / 0.30 / 0.73 | 59.1 ± 9.9 | 490 | 2048 | 0.999 | 400 (5×) |
+| patch-v1 | 128 | 4096 | 8 | 108.06 | 135.50 | n/a | 4.30 / 0.68 / 65.79 / 32.54 / 0.67 / 4.36 | 76.5 ± 7.6 | 508 | 2048 | 0.999 | 50 (5×) |
+| patch-v1 | 224 | 256 | 1 | 32.45 | 39.65 | 43.48 | 0.75 / 0.33 / 28.03 / 1.72 / 0.37 / 1.29 | 31.7 ± 2.9 | 488 | 128 | 0.956 | 400 (5×) |
+| patch-v1 | 224 | 256 | 8 | 196.73 | 265.66 | n/a | 4.19 / 2.44 / 172.95 / 9.46 / 1.33 / 7.56 | 37.9 ± 4.0 | 571 | 128 | 0.956 | 50 (5×) |
+| patch-v1 (ONNX Runtime) | 224 | 1024 | 1 | 15.41 | 21.96 | 23.59 | 0.75 / 0.32 / 9.00 / 3.63 / 0.33 / 1.17 | 61.8 ± 4.2 | 498 | 512 | 0.997 | 400 (5×) |
+| patch-v1 (ONNX Runtime) | 224 | 1024 | 8 | 168.77 | 204.15 | n/a | 4.56 / 2.77 / 124.28 / 26.28 / 1.37 / 8.92 | 47.4 ± 3.0 | 575 | 512 | 0.997 | 50 (5×) |
+| patch-v1 | 224 | 1024 | 1 | 34.94 | 38.90 | 41.17 | 0.75 / 0.31 / 27.94 / 4.30 / 0.40 / 1.26 | 30.1 ± 2.2 | 488 | 512 | 0.997 | 400 (5×) |
+| patch-v1 | 224 | 1024 | 8 | 263.47 | 281.89 | n/a | 4.25 / 2.45 / 218.91 / 28.37 / 1.33 / 7.91 | 33.3 ± 2.8 | 566 | 512 | 0.997 | 50 (5×) |
+| patch-v1 | 224 | 4096 | 1 | 43.61 | 49.88 | 52.09 | 0.76 / 0.33 / 26.01 / 14.11 / 0.40 / 1.27 | 25.1 ± 2.8 | 490 | 2048 | 0.998 | 400 (5×) |
+| patch-v1 | 224 | 4096 | 8 | 281.78 | 358.10 | n/a | 4.34 / 2.38 / 180.99 / 84.76 / 1.35 / 8.49 | 27.8 ± 2.8 | 569 | 2048 | 0.998 | 50 (5×) |
+| patchcore | 128 | 256 | 1 | 18.67 | 22.27 | 24.68 | 0.73 / 0.10 / 15.54 / 1.22 / 0.27 / 0.72 | 55.1 ± 3.8 | 489 | 384 | 0.984 | 400 (5×) |
+| patchcore | 128 | 256 | 8 | 104.42 | 122.67 | n/a | 4.21 / 0.63 / 86.97 / 7.97 / 0.57 / 4.18 | 86.3 ± 14.6 | 512 | 384 | 0.984 | 50 (5×) |
+| patchcore (ONNX Runtime) | 128 | 1024 | 1 | 12.37 | 16.10 | 21.19 | 0.74 / 0.10 / 7.26 / 2.88 / 0.27 / 0.74 | 84.5 ± 12.3 | 515 | 1536 | 1.000 | 400 (5×) |
+| patchcore (ONNX Runtime) | 128 | 1024 | 8 | 64.81 | 91.68 | n/a | 4.24 / 0.67 / 35.65 / 17.78 / 0.60 / 4.29 | 116.4 ± 20.0 | 541 | 1536 | 1.000 | 50 (5×) |
+| patchcore | 128 | 1024 | 1 | 14.78 | 21.92 | 24.34 | 0.71 / 0.10 / 10.70 / 2.21 / 0.25 / 0.67 | 63.0 ± 9.1 | 490 | 1536 | 1.000 | 400 (5×) |
+| patchcore | 128 | 1024 | 8 | 125.50 | 132.81 | n/a | 4.34 / 0.66 / 92.55 / 22.15 / 0.61 / 4.27 | 70.1 ± 7.0 | 507 | 1536 | 1.000 | 50 (5×) |
+| patchcore | 128 | 4096 | 1 | 30.73 | 32.60 | 33.90 | 0.73 / 0.10 / 16.36 / 12.39 / 0.31 / 0.73 | 33.4 ± 1.2 | 499 | 6144 | 1.000 | 400 (5×) |
+| patchcore | 128 | 4096 | 8 | 125.83 | 192.94 | n/a | 4.18 / 0.67 / 62.50 / 56.36 / 0.63 / 4.18 | 56.8 ± 11.5 | 508 | 6144 | 1.000 | 50 (5×) |
+| patchcore | 224 | 256 | 1 | 43.18 | 46.77 | 47.96 | 0.74 / 0.32 / 37.24 / 3.25 / 0.35 / 1.24 | 26.8 ± 5.4 | 489 | 384 | 1.000 | 400 (5×) |
+| patchcore | 224 | 256 | 8 | 242.02 | 343.97 | n/a | 4.21 / 2.43 / 202.11 / 20.76 / 1.33 / 7.92 | 30.4 ± 6.4 | 569 | 384 | 1.000 | 50 (5×) |
+| patchcore (ONNX Runtime) | 224 | 1024 | 1 | 28.00 | 38.73 | 43.71 | 0.77 / 0.33 / 14.96 / 8.35 / 0.40 / 1.30 | 34.7 ± 6.2 | 516 | 1536 | 1.000 | 400 (5×) |
+| patchcore (ONNX Runtime) | 224 | 1024 | 8 | 230.83 | 253.88 | n/a | 4.16 / 2.35 / 171.71 / 48.71 / 1.17 / 7.85 | 38.3 ± 4.6 | 594 | 1536 | 1.000 | 50 (5×) |
+| patchcore | 224 | 1024 | 1 | 49.26 | 53.75 | 54.99 | 0.73 / 0.32 / 37.32 / 9.19 / 0.37 / 1.20 | 23.7 ± 4.4 | 490 | 1536 | 1.000 | 400 (5×) |
+| patchcore | 224 | 1024 | 8 | 312.87 | 385.63 | n/a | 4.19 / 2.35 / 244.38 / 61.37 / 1.17 / 7.77 | 25.5 ± 2.7 | 581 | 1536 | 1.000 | 50 (5×) |
+| patchcore | 224 | 4096 | 1 | 77.97 | 83.96 | 87.48 | 0.74 / 0.34 / 38.26 / 36.91 / 0.40 / 1.27 | 14.4 ± 2.3 | 499 | 6144 | 1.000 | 400 (5×) |
+| patchcore | 224 | 4096 | 8 | 544.17 | 583.56 | n/a | 4.13 / 2.36 / 286.12 / 243.39 / 1.29 / 7.54 | 16.0 ± 2.1 | 592 | 6144 | 1.000 | 50 (5×) |
+| padim (ONNX Runtime) | 128 | - | 1 | 16.24 | 17.93 | 19.30 | 0.74 / 0.09 / 8.62 / 5.83 / 0.24 / 0.76 | 66.6 ± 8.1 | 580 | 40401 | 1.000 | 400 (5×) |
+| padim (ONNX Runtime) | 128 | - | 8 | 71.14 | 94.43 | n/a | 4.34 / 0.70 / 42.52 / 14.87 / 0.64 / 4.49 | 107.7 ± 16.4 | 598 | 40401 | 1.000 | 50 (5×) |
+| padim | 128 | - | 1 | 23.38 | 26.17 | 29.36 | 0.72 / 0.11 / 15.68 / 5.59 / 0.22 / 0.68 | 45.1 ± 3.9 | 535 | 40401 | 1.000 | 400 (5×) |
+| padim | 128 | - | 8 | 123.54 | 149.55 | n/a | 4.14 / 0.66 / 100.72 / 16.43 / 0.59 / 4.14 | 67.5 ± 7.6 | 545 | 40401 | 1.000 | 50 (5×) |
+| padim (ONNX Runtime) | 224 | - | 1 | 36.54 | 47.71 | 49.69 | 0.75 / 0.33 / 16.66 / 17.16 / 0.38 / 1.32 | 25.6 ± 2.4 | 743 | 123726 | 0.998 | 400 (5×) |
+| padim (ONNX Runtime) | 224 | - | 8 | 219.76 | 264.61 | n/a | 4.19 / 2.46 / 155.56 / 47.74 / 1.34 / 8.91 | 36.0 ± 4.0 | 822 | 123726 | 0.998 | 50 (5×) |
+| padim | 224 | - | 1 | 66.94 | 75.73 | 79.63 | 0.74 / 0.32 / 47.98 / 16.40 / 0.36 / 1.31 | 15.6 ± 0.8 | 698 | 123726 | 0.998 | 400 (5×) |
+| padim | 224 | - | 8 | 473.95 | 498.69 | n/a | 4.21 / 2.41 / 416.07 / 40.98 / 1.33 / 9.14 | 18.1 ± 2.0 | 736 | 123726 | 0.998 | 50 (5×) |
+| autoencoder | 128 | - | 1 | 4.34 | 5.66 | 6.60 | 0.62 / 0.07 / 2.42 / 0.50 / 0.10 / 0.60 | 224.1 ± 10.2 | 422 | 343 | 0.638 | 400 (5×) |
+| autoencoder | 128 | - | 8 | 27.55 | 33.75 | n/a | 4.13 / 0.64 / 13.55 / 3.46 / 0.47 / 4.36 | 291.6 ± 30.7 | 433 | 343 | 0.638 | 50 (5×) |
+| autoencoder | 224 | - | 1 | 8.83 | 10.43 | 12.99 | 0.68 / 0.26 / 5.01 / 1.35 / 0.18 / 1.06 | 114.5 ± 10.6 | 426 | 343 | 0.731 | 400 (5×) |
+| autoencoder | 224 | - | 8 | 83.35 | 95.92 | n/a | 4.19 / 2.46 / 55.52 / 11.51 / 1.22 / 8.75 | 100.2 ± 12.3 | 468 | 343 | 0.731 | 50 (5×) |
+
+PyTorch → ONNX Runtime, same bundle and images:
+
+- patch-v1 128 px batch 1: p50 13.40 → 8.39 ms (embed 10.16 → 5.26 ms)
+- patch-v1 128 px batch 8: p50 95.28 → 59.60 ms (embed 74.69 → 40.06 ms)
+- patch-v1 224 px batch 1: p50 34.94 → 15.41 ms (embed 27.94 → 9.00 ms)
+- patch-v1 224 px batch 8: p50 263.47 → 168.77 ms (embed 218.91 → 124.28 ms)
+- patchcore 128 px batch 1: p50 14.78 → 12.37 ms (embed 10.70 → 7.26 ms)
+- patchcore 128 px batch 8: p50 125.50 → 64.81 ms (embed 92.55 → 35.65 ms)
+- patchcore 224 px batch 1: p50 49.26 → 28.00 ms (embed 37.32 → 14.96 ms)
+- patchcore 224 px batch 8: p50 312.87 → 230.83 ms (embed 244.38 → 171.71 ms)
+- padim 128 px batch 1: p50 23.38 → 16.24 ms (embed 15.68 → 8.62 ms)
+- padim 128 px batch 8: p50 123.54 → 71.14 ms (embed 100.72 → 42.52 ms)
+- padim 224 px batch 1: p50 66.94 → 36.54 ms (embed 47.98 → 16.66 ms)
+- padim 224 px batch 8: p50 473.95 → 219.76 ms (embed 416.07 → 155.56 ms)
 
 Latency is per batch. p95 needs at least 20 samples, p99 at least 100. no failed runs.
 
-Source: [`benchmarks/20261222T025702Z-bench-full/results.jsonl`](benchmarks/20261222T025702Z-bench-full/results.jsonl) · revision `a71ac8e9d4` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+Source: [`benchmarks/20261222T051020Z-bench-full/results.jsonl`](benchmarks/20261222T051020Z-bench-full/results.jsonl) · revision `15379d68fe` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: bench -->
 
 ![Quality and latency versus memory bank size](docs/images/bank.png)
@@ -274,8 +313,9 @@ controlled), Python-level batching overhead included, PNG decode of small
 Each backbone detector's feature extractor is exported to ONNX (opset 17) and
 compared with PyTorch on the same test images and the same memory bank or
 Gaussian statistics. Nearest-neighbour search and post-processing are shared
-code, so any difference comes from the feature extractor. No timing
-comparison has been run yet.
+code, so any difference comes from the feature extractor. Timing is in
+section 5, where the ONNX Runtime backbone runs 1.2 to 2.3 times faster per
+batch than PyTorch.
 
 <!-- BEGIN GENERATED: onnx -->
 | data | detector | max feature error | max heatmap error | same peak pixel | max score change | decision disagreements |
@@ -289,7 +329,7 @@ comparison has been run yet.
 | synthetic-v2 | padim | 9.60e-06 | 2.53e-05 | 80 of 80 | 1.67e-05 | 0 |
 | synthetic-v2 | pixel | not exported: no backbone to export |  |  |  |  |
 
-PyTorch versus ONNX Runtime (opset 17) on the same images and memory bank. No timing comparison.
+PyTorch versus ONNX Runtime (opset 17) on the same images and memory bank. Timing: section 5.
 
 Source: [`benchmarks/20261222T023619Z-onnx/results.jsonl`](benchmarks/20261222T023619Z-onnx/results.jsonl) · revision `445ed87960` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: onnx -->
@@ -389,7 +429,7 @@ images and checks false rejection on the other half.
 | pcb1 | padim | 0.598 | 10.26 → 10.97 | 14.0% | 3.8% | 66.0% | 27.5% |
 | pcb1 | autoencoder | 0.496 | 0.05992 → 0.05999 | 6.0% | 4.3% | 4.0% | 3.5% |
 
-Drift AUC: probability that a test-split normal image scores above a calibration normal image (0.5 = same distribution). Recalibrated: conformal 5% threshold fitted on half of the test normals (split by a hash of the file name, about 54 images) and evaluated on the other half and all anomalous images, then the halves swapped and the two results averaged. The model is unchanged.
+Drift AUC: probability that a test-split normal image scores above a calibration normal image (0.5 = same distribution). Recalibrated: conformal 5% threshold fitted on half of the test normals (split by a hash of the file name, 28 to 54 images per half) and evaluated on the other half and all anomalous images, then the halves swapped and the two results averaged. The model is unchanged.
 
 Source: [`benchmarks/20261222T050550Z-drift/results.jsonl`](benchmarks/20261222T050550Z-drift/results.jsonl) · revision `2f0a3c74a0` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: drift -->
@@ -407,6 +447,4 @@ same way without any drift.
 |---|---|---|
 | MVTec AD bottle, screw, carpet | not run: dataset must be downloaded by the user under its licence | `python -m visionedge quality --weights ... --mvtec /data/mvtec_ad --mvtec-categories bottle screw carpet --synthetic` |
 | EfficientAD | not implemented | add `detectors/efficientad.py` behind the same contract |
-| Bench with ONNX Runtime timing and `pixel-aligned` | code and test ready, full run not made | `python -m visionedge bench --profile full --weights resnet18-f37072fd.pth --root runs` |
 | GPU / TensorRT | no hardware available | run `bench` on a CUDA machine after adding a device option |
-| Hosted CI run | workflow validated locally with actionlint; no hosted run observed | push the branch and check the Actions tab |

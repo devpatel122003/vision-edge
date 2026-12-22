@@ -252,7 +252,8 @@ def drift_table(rs: list[dict], runs: list[Path]) -> str:
         ]
         for r in rs
     ]
-    n = rs[0]
+    folds = [k for r in rs for k in r["fold_sizes"]]
+    fold_text = f"{min(folds)}" if min(folds) == max(folds) else f"{min(folds)} to {max(folds)}"
     return (
         table(
             [
@@ -269,7 +270,7 @@ def drift_table(rs: list[dict], runs: list[Path]) -> str:
         )
         + "\n\nDrift AUC: probability that a test-split normal image scores above a calibration normal image "
         "(0.5 = same distribution). Recalibrated: conformal 5% threshold fitted on half of the test normals "
-        f"(split by a hash of the file name, about {n['fold_sizes'][0]} images) and evaluated on the other half "
+        f"(split by a hash of the file name, {fold_text} images per half) and evaluated on the other half "
         "and all anomalous images, then the halves swapped and the two results averaged. The model is unchanged.\n\n"
         + "\n\n".join(run_line(run) for run in runs)
     )
@@ -401,7 +402,7 @@ def onnx_block(run: Path) -> str:
             ],
             body,
         )
-        + "\n\nPyTorch versus ONNX Runtime (opset 17) on the same images and memory bank. No timing comparison."
+        + "\n\nPyTorch versus ONNX Runtime (opset 17) on the same images and memory bank. Timing: section 5."
         + "\n\n"
         + run_line(run)
     )
