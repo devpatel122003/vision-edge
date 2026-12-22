@@ -3,7 +3,7 @@
  "started_utc": "20261222T023619Z",
  "command": "python -m visionedge onnx --weights resnet18-f37072fd.pth --root benchmarks --detectors patch-v1 patchcore padim pixel",
  "seed": 7,
- "revision": "369ddf6099fc49cd115a3f9ace3afd9e38c5a988",
+ "revision": "445ed8796009bb247b90fe8d0914df6e4cab5d6b",
  "dirty": false,
  "hardware": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",

@@ -3,7 +3,7 @@
  "started_utc": "20261222T021223Z",
  "command": "python -m visionedge calibration --weights resnet18-f37072fd.pth --root benchmarks",
  "seed": 7,
- "revision": "adb34e8bd9e61bc8eb881d816ba80aa508f77c1b",
+ "revision": "b3ce8964f2232484c4bd3df4a460e21c4a495053",
  "dirty": false,
  "hardware": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",

@@ -3,7 +3,7 @@
  "started_utc": "20261222T025702Z",
  "command": "python -m visionedge bench --profile full --weights resnet18-f37072fd.pth --root benchmarks --threads 2",
  "seed": 7,
- "revision": "3d4b028db487e365c2b6e8652c87a054f5680a99",
+ "revision": "a71ac8e9d4a833ab834dec993c11642ff1725185",
  "dirty": false,
  "hardware": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",

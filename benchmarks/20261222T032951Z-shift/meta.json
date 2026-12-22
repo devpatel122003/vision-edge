@@ -3,7 +3,7 @@
  "started_utc": "20261222T032951Z",
  "command": "python -m visionedge shift --weights resnet18-f37072fd.pth --root benchmarks",
  "seed": 7,
- "revision": "c8c9755f6f402f9d8b05edc72aecdd8337eed537",
+ "revision": "3a9c881b62daf05431a9d2d9c548b4abba291a70",
  "dirty": false,
  "hardware": {
   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
