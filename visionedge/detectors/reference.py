@@ -68,6 +68,9 @@ class ReferencePatchCore(Detector):
             raise ValueError("no normal training images")
         total = sum(len(e) for e in self.model.embedding_store)
         self.n_patches = total
+        # anomalib's SparseRandomProjection samples through sklearn with random_state=None,
+        # i.e. NumPy's global RNG, and KCenterGreedy starts from torch.randint: seed both.
+        np.random.seed(self.seed)
         torch.manual_seed(self.seed)
         self.model.subsample_embedding(sampling_ratio=min(1.0, self.budget / total))
         self.model.eval()

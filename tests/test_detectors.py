@@ -57,6 +57,14 @@ def test_fit_is_deterministic(ds):
 
 
 @needs_torch
+@pytest.mark.skipif(not HAS_ANOMALIB, reason="anomalib not installed")
+def test_reference_is_deterministic(ds):
+    a = _fit(ds, "patchcore-ref")[0].state()["memory_bank"]
+    b = _fit(ds, "patchcore-ref")[0].state()["memory_bank"]
+    np.testing.assert_array_equal(a, b)
+
+
+@needs_torch
 def test_greedy_coreset_properties():
     from visionedge.detectors.patch import greedy_coreset
 
