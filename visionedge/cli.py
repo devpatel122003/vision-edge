@@ -97,7 +97,7 @@ def main(argv=None) -> int:
     v.add_argument("--host", default="127.0.0.1")
     v.add_argument("--port", type=int, default=8000)
 
-    for name in ("quality", "calibration", "shift", "bench"):
+    for name in ("quality", "calibration", "shift", "bench", "onnx"):
         q = sub.add_parser(name)
         _common(q)
         q.add_argument("--root", default="runs", help="parent folder for the run directory")
@@ -208,10 +208,11 @@ def _dispatch(a) -> int:
 
         serve(a.bundle, a.weights, a.host, a.port)
         return 0
-    if a.cmd in ("quality", "calibration", "shift", "bench"):
-        from . import bench, studies
+    if a.cmd in ("quality", "calibration", "shift", "bench", "onnx"):
+        from . import bench, onnx_study, studies
 
         fn = {
+            "onnx": onnx_study.run,
             "quality": studies.quality,
             "calibration": studies.calibration_study,
             "shift": studies.shift_study,

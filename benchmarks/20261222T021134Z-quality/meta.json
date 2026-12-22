@@ -1,7 +1,7 @@
 {
  "name": "quality",
  "started_utc": "20261222T021134Z",
- "command": "__main__.py quality --weights /tmp/claude-0/s/303934876724/scratchpad/weights/resnet18-f37072fd.pth --root benchmarks --n-boot 1000",
+ "command": "python -m visionedge quality --weights resnet18-f37072fd.pth --root benchmarks --n-boot 1000",
  "seed": 7,
  "revision": "adb34e8bd9e61bc8eb881d816ba80aa508f77c1b",
  "dirty": false,
@@ -29,5 +29,6 @@
   "fastapi": "0.168.4"
  },
  "study": "quality",
- "size": 128
+ "size": 128,
+ "command_note": "absolute paths reduced to file names after the run"
 }

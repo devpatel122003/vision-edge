@@ -237,6 +237,44 @@ def bench_block(run: Path) -> str:
     )
 
 
+def onnx_block(run: Path) -> str:
+    body = []
+    for r in rows(run):
+        if "skipped" in r:
+            body.append([r["dataset"], r["detector"], "skipped: " + r["skipped"], "", "", "", ""])
+        elif not r["exported"]:
+            body.append([r["dataset"], r["detector"], "not exported: " + r["reason"], "", "", "", ""])
+        else:
+            body.append(
+                [
+                    r["dataset"],
+                    r["detector"],
+                    f"{r['max_feature_error']:.2e}",
+                    f"{r['max_heatmap_error']:.2e}",
+                    f"{r['heatmap_peak_same_pixel']} of {r['n_images']}",
+                    f"{r['max_score_change']:.2e}",
+                    str(r["classification_disagreements"]),
+                ]
+            )
+    return (
+        table(
+            [
+                "data",
+                "detector",
+                "max feature error",
+                "max heatmap error",
+                "same peak pixel",
+                "max score change",
+                "decision disagreements",
+            ],
+            body,
+        )
+        + "\n\nPyTorch versus ONNX Runtime (opset 17) on the same images and memory bank. No timing comparison."
+        + "\n\n"
+        + run_line(run)
+    )
+
+
 def legacy_block() -> str:
     p = ROOT / "benchmarks/legacy-v1/results.jsonl"
     body = []
@@ -359,6 +397,7 @@ def blocks(bench: Path) -> dict[str, str]:
         ("calibration", "calibration", calibration_block),
         ("shift", "shift", shift_block),
         ("bench", "bench-full", bench_block),
+        ("onnx", "onnx", onnx_block),
     ):
         run = latest(bench, study)
         out[name] = fn(run) if run else f"Pending: no `{study}` run under benchmarks/ yet."

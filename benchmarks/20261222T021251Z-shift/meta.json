@@ -1,7 +1,7 @@
 {
  "name": "shift",
  "started_utc": "20261222T021251Z",
- "command": "__main__.py shift --weights /tmp/claude-0/s/303934876724/scratchpad/weights/resnet18-f37072fd.pth --root benchmarks --n-boot 500",
+ "command": "python -m visionedge shift --weights resnet18-f37072fd.pth --root benchmarks --n-boot 500",
  "seed": 7,
  "revision": "adb34e8bd9e61bc8eb881d816ba80aa508f77c1b",
  "dirty": false,
@@ -35,5 +35,6 @@
   "position",
   "rotation",
   "severity"
- ]
+ ],
+ "command_note": "absolute paths reduced to file names after the run"
 }

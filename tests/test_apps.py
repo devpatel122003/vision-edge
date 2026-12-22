@@ -116,3 +116,10 @@ def test_quality_study_records_skips(in_tmp):
     out = studies.quality(args)
     rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
     assert rows[0]["detector"] == "pixel" and rows[1]["skipped"] == "pretrained ResNet-18 weights not supplied"
+
+
+def test_command_line_has_no_local_paths():
+    from visionedge.experiments import command_line
+
+    cmd = command_line(["/x/visionedge/__main__.py", "bench", "--weights", "/home/me/w/resnet18-f37072fd.pth"])
+    assert cmd == "python -m visionedge bench --weights resnet18-f37072fd.pth"

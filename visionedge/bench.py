@@ -173,7 +173,11 @@ def run(args) -> Path:
             if p.returncode:
                 failures.append({**c, "repeat": rep, "stderr": p.stderr[-500:]})
                 continue
-            results[i].append(json.loads(p.stdout.strip().splitlines()[-1]))
+            child_row = json.loads(p.stdout.strip().splitlines()[-1])
+            results[i].append(child_row)
+            with (rn.dir / "raw.jsonl").open("a") as raw:  # per-batch samples, written as they arrive
+                cfg = {k: v for k, v in c.items() if k != "bundle"}
+                raw.write(json.dumps({**cfg, "repeat": rep, **child_row}) + "\n")
         print(f"repeat {rep + 1}/{repeats} done", flush=True)
     for i, c in enumerate(configs):
         if results[i]:

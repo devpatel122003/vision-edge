@@ -96,6 +96,14 @@ def dependencies() -> dict:
     return out
 
 
+def command_line(argv: list[str] | None = None) -> str:
+    """The command as typed, with absolute paths reduced to their file names (no local paths in evidence)."""
+    argv = list(sys.argv if argv is None else argv)
+    head = "python -m visionedge" if argv and argv[0].endswith("__main__.py") else f"python {Path(argv[0]).name}"
+    rest = [Path(a).name if os.path.isabs(a) else a for a in argv[1:]]
+    return " ".join([head, *rest])
+
+
 class Run:
     def __init__(self, name: str, root: Path = Path("runs"), seed: int | None = None, extra: dict | None = None):
         stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -104,7 +112,7 @@ class Run:
         self.meta = {
             "name": name,
             "started_utc": stamp,
-            "command": " ".join([Path(sys.argv[0]).name, *sys.argv[1:]]),
+            "command": command_line(),
             "seed": seed,
             **git_state(),
             "hardware": hardware(),
