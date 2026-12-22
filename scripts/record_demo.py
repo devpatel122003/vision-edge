@@ -1,4 +1,4 @@
-"""Record a silent screen capture of the Streamlit viewer, following docs/demo.md.
+"""Record a silent screen capture of the Streamlit viewer, showing the Showcase, Inspect and Evaluation tabs.
 
     python inspect_cpu.py --weights resnet18-f37072fd.pth
     VISIONEDGE_WEIGHTS=resnet18-f37072fd.pth python scripts/record_demo.py

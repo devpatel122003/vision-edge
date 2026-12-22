@@ -25,7 +25,7 @@ def _registry() -> dict[str, type[Detector]]:
 
 
 KINDS = ("pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder")
-NOT_IMPLEMENTED = {"efficientad": "optional experiment not implemented; see docs/STATUS.md"}
+NOT_IMPLEMENTED = {"efficientad": "optional experiment not implemented; see BENCHMARKS.md, Pending"}
 
 
 def get(kind: str) -> type[Detector]:
