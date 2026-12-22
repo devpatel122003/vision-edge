@@ -296,6 +296,7 @@ flowchart LR
 | `patchcore-ref` | anomalib 2.9.1's PatchCore on the same weights, as a reference | feature bank |
 | `padim` | a Gaussian per feature-map position, scored by Mahalanobis distance | means and covariances |
 | `autoencoder` | the reconstruction error of a small convolutional autoencoder | network weights |
+| `efficientad` | EfficientAD-S (anomalib 2.9.1 model, published pretrained teacher): a student network and an autoencoder trained to predict the teacher's features; short CPU training | network weights |
 
 The threshold is chosen once from held-out good images with a conformal rule
 (target 5% false rejection) and stored in the model bundle with the
@@ -335,8 +336,10 @@ change 1.8e-5 and no decision changed; section 6 of BENCHMARKS.md).
   `patchcore-ref` (anomalib) uses the paper's re-weighting. They agree on
   synthetic data; on VisA the reimplementation scores slightly higher.
 - CPU only, measured on a shared cloud VM, so latency will differ on your
-  machine. No GPU, TensorRT or quantised runs. EfficientAD is not
-  implemented.
+  machine. No GPU, TensorRT or quantised runs.
+- EfficientAD is trained for a small fraction of the paper's 70,000 steps,
+  because a CPU step takes seconds; its results describe that short training,
+  not the method at full budget.
 - The autoencoder has a deliberately small, fixed training budget.
 - No accuracy claim is made about any real production line.
 

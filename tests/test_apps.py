@@ -327,6 +327,39 @@ def test_drift_study_reuses_matching_bundles(in_tmp):
     assert not (d / "_bundles").exists()
 
 
+def test_visa_seeds_merge_with_main_run(in_tmp):
+    from visionedge import report, studies
+
+    root = _visa_fixture(in_tmp / "visa", shift_test_normals=0)
+    common = dict(size=64, detectors=["pixel"], weights=None, random_backbone=None, alpha=0.05)
+    studies.quality(
+        types.SimpleNamespace(
+            root=str(in_tmp / "runs"),
+            workdir=None,
+            synthetic=[],
+            mvtec=None,
+            mvtec_categories=[],
+            visa=str(root),
+            visa_categories=["part"],
+            n_boot=0,
+            conformal_v1=False,
+            label="visa",
+            seed=0,
+            **common,
+        )
+    )
+    out = studies.seeds_study(
+        types.SimpleNamespace(
+            root=str(in_tmp / "runs"), seeds=[1, 2], visa=str(root), visa_categories=["part"], **common
+        )
+    )
+    rs = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert [r["seed"] for r in rs] == [1, 2] and all(r["dataset"] == "part" for r in rs)
+    assert len({r["dataset_version"] for r in rs}) == 2  # the calibration split follows the seed
+    text = report.visaseeds_block(in_tmp / "runs")
+    assert "| part | pixel | 3 |" in text and "Seeds 0, 1, 2." in text
+
+
 def test_mlflow_export_round_trip(in_tmp, monkeypatch):
     mlflow = pytest.importorskip("mlflow")
     from visionedge import studies

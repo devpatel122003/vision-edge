@@ -40,6 +40,10 @@ def available(kind: str, weights: str | None, random_init_seed: int | None) -> s
             features.check_weights(weights)
         except features.WeightsError:
             return "pretrained ResNet-18 weights not supplied"
+    if kind == "efficientad":
+        from .detectors.efficientad import missing_inputs
+
+        return missing_inputs()
     if kind == "patchcore-ref":
         try:
             import anomalib  # noqa: F401
@@ -284,6 +288,9 @@ def seeds_study(args) -> Path:
     is the same throughout. Thresholds are calibrated per seed on that seed's
     normal validation images.
     """
+    visa = getattr(args, "visa", None)
+    if visa:
+        return _visa_seeds(args)
     run = Run("seeds", Path(args.root), seed=args.seeds[0], extra={"study": "seeds", "seeds": args.seeds})
     for seed in args.seeds:
         root = synthetic.generate_v2(run.dir / "_data" / f"synthetic-v2-{seed}", seed=seed)
@@ -313,6 +320,51 @@ def seeds_study(args) -> Path:
             run.log({"seed": seed, "dataset_version": ds.version, **{k: row[k] for k in keep}})
         print(f"seed {seed} done", flush=True)
     run.checks({"fresh_data_per_seed": True, "detector_seed_follows_data_seed": True, "backbone_fixed": True})
+    return run.dir
+
+
+def _visa_seeds(args) -> Path:
+    """Seed spread on real VisA images.
+
+    The VisA images and test split are fixed. What a seed changes is which
+    training images are reserved for calibration (hash split), and each
+    detector's own randomness (coreset start, PaDiM feature subset,
+    autoencoder initialisation). Seed 7 is the main VisA run; run the other
+    seeds here and the report merges them.
+    """
+    run = Run(
+        "visaseeds",
+        Path(args.root),
+        seed=args.seeds[0],
+        extra={"study": "visaseeds", "seeds": args.seeds, "size": args.size},
+    )
+    keep = ("detector", "image_auroc", "pixel_auroc", "false_rejection_rate", "recall", "n_normal", "n_anomalous")
+    for seed in args.seeds:
+        for cat in args.visa_categories:
+            ds = data.load_visa(Path(args.visa), cat, seed=seed)
+            data.validate(ds)
+            for kind in args.detectors:
+                reason = available(kind, args.weights, args.random_backbone)
+                if reason:
+                    run.log({"seed": seed, "dataset": cat, "detector": kind, "skipped": reason})
+                    continue
+                cfg = {**DETECTOR_CFG.get(kind, {}), "seed": seed}
+                det, cal = pipeline.fit(
+                    ds, kind, size=args.size, weights=args.weights, random_init_seed=args.random_backbone, **cfg
+                )
+                meta = pipeline.save(run.dir / "_bundles" / f"{seed}-{cat}-{kind}.npz", det, cal, ds)
+                row = pipeline.evaluate(pipeline.engine_from(det, meta), ds, batch=8, n_boot=0, warmup=False)
+                run.log(
+                    {
+                        "seed": seed,
+                        "dataset": cat,
+                        "dataset_version": ds.version,
+                        "n_calibration": cal["n"],
+                        **{k: row[k] for k in keep},
+                    }
+                )
+            print(f"seed {seed} {cat} done", flush=True)
+    run.checks({"test_split_fixed": True, "calibration_split_follows_seed": True, "backbone_fixed": True})
     return run.dir
 
 

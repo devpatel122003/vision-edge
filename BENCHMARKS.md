@@ -441,10 +441,20 @@ cost in recall. Part of that recall loss is not drift: a conformal threshold
 from about 50 images sits near their maximum, and candle loses recall the
 same way without any drift.
 
+## 10. Run-to-run spread on VisA
+
+Section 7 is one seed. Here the same VisA test images are scored by
+detectors refit with other seeds: a seed changes which training images are
+held out for calibration and each detector's own randomness.
+
+<!-- BEGIN GENERATED: visaseeds -->
+Pending: no `visaseeds` run under benchmarks/ yet.
+<!-- END GENERATED: visaseeds -->
+
 ## Pending
 
 | Item | Status | Next action |
 |---|---|---|
 | MVTec AD bottle, screw, carpet | not run: dataset must be downloaded by the user under its licence | `python -m visionedge quality --weights ... --mvtec /data/mvtec_ad --mvtec-categories bottle screw carpet --synthetic` |
-| EfficientAD | not implemented | add `detectors/efficientad.py` behind the same contract |
+| EfficientAD results | detector implemented and tested; short CPU training runs queued | see section 11 once committed |
 | GPU / TensorRT | no hardware available | run `bench` on a CUDA machine after adding a device option |

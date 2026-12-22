@@ -128,8 +128,7 @@ def test_wrong_weights_file_rejected(tmp_path):
 
 
 def test_registry():
-    with pytest.raises(NotImplementedError):
-        detectors.get("efficientad")
+    assert "efficientad" in detectors.KINDS
     with pytest.raises(ValueError):
         detectors.get("nope")
     with pytest.raises(bundle.BundleError, match="not found"):
@@ -159,3 +158,40 @@ def test_alignment_failure_falls_back(ds):
     flat = np.full((1, 128, 128, 3), 0.5, np.float32)  # no texture: ECC cannot converge
     scores = det.score_batch(flat)
     assert np.isfinite(scores).all() and det.failures == 1
+
+
+def test_efficientad_reports_missing_inputs(monkeypatch):
+    from visionedge import studies
+
+    monkeypatch.delenv("VISIONEDGE_EFFICIENTAD_TEACHER", raising=False)
+    reason = studies.available("efficientad", None, None)
+    assert reason and ("anomalib" in reason or "VISIONEDGE_EFFICIENTAD_TEACHER" in reason)
+
+
+@needs_torch
+@pytest.mark.skipif(not HAS_ANOMALIB, reason="anomalib not installed")
+def test_efficientad_fit_round_trip(ds, tmp_path, monkeypatch):
+    """Two training steps with a random teacher and generated ImageNette stand-ins: code paths only."""
+    import cv2
+    import torch
+    from anomalib.models.image.efficient_ad.torch_model import SmallPatchDescriptionNetwork
+
+    torch.manual_seed(0)
+    teacher = tmp_path / "teacher.pth"
+    torch.save(SmallPatchDescriptionNetwork(out_channels=384).state_dict(), teacher)
+    net = tmp_path / "imagenette" / "n0"
+    net.mkdir(parents=True)
+    rng = np.random.default_rng(0)
+    for i in range(4):
+        cv2.imwrite(str(net / f"{i}.JPEG"), rng.integers(0, 255, (80, 80, 3), dtype=np.uint8))
+    monkeypatch.setenv("VISIONEDGE_EFFICIENTAD_TEACHER", str(teacher))
+    monkeypatch.setenv("VISIONEDGE_IMAGENETTE", str(tmp_path / "imagenette"))
+    det, cal = pipeline.fit(ds, "efficientad", steps=2, pool=4)
+    assert det.describe()["shortened_training"] and det.describe()["steps"] == 2
+    meta = pipeline.save(tmp_path / "e.npz", det, cal, ds)
+    monkeypatch.delenv("VISIONEDGE_EFFICIENTAD_TEACHER")  # loading needs no external files
+    det2, _ = bundle.load(tmp_path / "e.npz")
+    x = pipeline.load_images(ds.paths("test")[:2], det.size)
+    assert np.array_equal(det.score_batch(x), det2.score_batch(x))
+    assert det.heatmap(x).shape == (2, det.size, det.size)
+    assert meta["describe"]["teacher_sha256"]

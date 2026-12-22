@@ -127,6 +127,8 @@ def main(argv=None) -> int:
             q.add_argument("--bundles", help="reuse bundles from a quality --label visa run (its _bundles folder)")
         if name == "seeds":
             q.add_argument("--seeds", nargs="+", type=int, default=[7, 8, 9, 10, 11])
+            q.add_argument("--visa", help="VisA root: run the seeds on real images instead of synthetic v2")
+            q.add_argument("--visa-categories", nargs="+", default=["candle", "capsules", "pcb1"])
         if name == "shift":
             q.add_argument("--factors", nargs="+", default=sorted(synthetic.SHIFT_LEVELS))
             q.add_argument("--n-shift", type=int, default=40)

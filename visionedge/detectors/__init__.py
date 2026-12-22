@@ -9,6 +9,7 @@ from .pixel import PixelMean
 
 def _registry() -> dict[str, type[Detector]]:
     from .autoencoder import AutoEncoder
+    from .efficientad import EfficientAD
     from .padim import PaDiM
     from .patch import PatchCore, PatchV1
     from .reference import ReferencePatchCore
@@ -21,16 +22,14 @@ def _registry() -> dict[str, type[Detector]]:
         "patchcore-ref": ReferencePatchCore,
         "padim": PaDiM,
         "autoencoder": AutoEncoder,
+        "efficientad": EfficientAD,
     }
 
 
-KINDS = ("pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder")
-NOT_IMPLEMENTED = {"efficientad": "optional experiment not implemented; see BENCHMARKS.md, Pending"}
+KINDS = ("pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder", "efficientad")
 
 
 def get(kind: str) -> type[Detector]:
-    if kind in NOT_IMPLEMENTED:
-        raise NotImplementedError(f"{kind}: {NOT_IMPLEMENTED[kind]}")
     reg = _registry()
     if kind not in reg:
         raise ValueError(f"unknown detector {kind!r}; choose from {', '.join(KINDS)}")

@@ -28,8 +28,12 @@ One contract (`visionedge/detectors/base.py`): `fit`, `score_batch`,
 `heatmap`, `predict` (with stage timings), `state` and `load_state`.
 Implementations: pixel mean residual, patch-v1 (the original simplified
 method), a PatchCore reimplementation (two layers, greedy coreset), the pinned
-anomalib 2.9.1 PatchCore, PaDiM, and a small autoencoder with a fixed budget.
-EfficientAD is not implemented.
+anomalib 2.9.1 PatchCore, PaDiM, a small autoencoder with a fixed budget, and
+EfficientAD-S (anomalib 2.9.1's model with its published teacher, trained by
+our own loop for a short, recorded number of steps; images are upsampled to
+the 256 px the model needs). EfficientAD needs two local files to fit, given
+by `VISIONEDGE_EFFICIENTAD_TEACHER` and `VISIONEDGE_IMAGENETTE`, and none to
+load a bundle.
 
 Bundles (`visionedge/bundle.py`) record seed, weight provenance and hash,
 feature layers, coreset method, memory budget, resolution, preprocessing,

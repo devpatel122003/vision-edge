@@ -21,9 +21,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = {"BENCHMARKS.md": ROOT / "BENCHMARKS.md", "README.md": ROOT / "README.md"}
 IMAGES = ROOT / "docs" / "images"
-ORDER = ["pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder"]
-COLORS = dict(zip(ORDER, ["#444444", "#999999", "#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e"]))
-MARKERS = dict(zip(ORDER, "oXsD^vP"))
+ORDER = ["pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder", "efficientad"]
+COLORS = dict(zip(ORDER, ["#444444", "#999999", "#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e", "#e6ab02"]))
+MARKERS = dict(zip(ORDER, "oXsD^vP*"))
 
 
 def latest(bench: Path, study: str) -> Path | None:
@@ -301,6 +301,50 @@ def seeds_block(run: Path) -> str:
     )
 
 
+def visaseeds_block(bench: Path) -> str | None:
+    """Seed spread on VisA: seed 7 from the main VisA runs, other seeds from visaseeds runs."""
+    seed_runs = all_runs(bench, "visaseeds")
+    if not seed_runs:
+        return None
+    best: dict[tuple, dict] = {}
+    used = []
+    for run in all_runs(bench, "visa"):
+        seed = json.loads((run / "meta.json").read_text())["seed"]
+        for r in rows(run):
+            if "skipped" not in r:
+                best[(r["dataset"], r["detector"], seed)] = r
+        used.append(run)
+    for run in seed_runs:
+        for r in rows(run):
+            if "skipped" not in r:
+                best[(r["dataset"], r["detector"], r["seed"])] = r
+        used.append(run)
+    cats = list(dict.fromkeys(r["dataset"] for run in seed_runs for r in rows(run)))
+    seeds = sorted({k[2] for k in best if k[0] in cats})
+    body = []
+    for cat in cats:
+        for d in ORDER:
+            rs = [best[k] for k in sorted(best) if k[0] == cat and k[1] == d]
+            if len(rs) < 2:
+                continue
+            cells = [cat, d, str(len(rs))]
+            for key in ("image_auroc", "recall", "false_rejection_rate"):
+                v = np.array([r[key] for r in rs if r[key] is not None], float)
+                fmt = f3 if key == "image_auroc" else pct
+                cells.append(f"{fmt(v.mean())} ± {fmt(v.std(ddof=1))} ({fmt(v.min())} to {fmt(v.max())})")
+            body.append(cells)
+    used = [run for run in used if any(r.get("dataset") in cats for r in rows(run))]
+    return (
+        table(
+            ["data", "detector", "seeds", "image AUROC: mean ± sd (min to max)", "recall", "false rejection"],
+            body,
+        )
+        + f"\n\nSeeds {', '.join(map(str, seeds))}. The test images are the same for every seed; a seed changes "
+        "which training images are held out for calibration and each detector's own randomness. Same "
+        "pretrained backbone throughout.\n\n" + "\n\n".join(run_line(run) for run in used)
+    )
+
+
 def bench_block(run: Path) -> str:
     rs = [r for r in rows(run) if "skipped" not in r]
     body = []
@@ -538,6 +582,7 @@ def blocks(bench: Path) -> dict[str, str]:
     for name, study, fn in (("visa", "visa", quality_table), ("drift", "drift", drift_table)):
         text = merged_block(bench, study, fn)
         out[name] = text or f"Pending: no `{study}` run under benchmarks/ yet."
+    out["visaseeds"] = visaseeds_block(bench) or "Pending: no `visaseeds` run under benchmarks/ yet."
     return out
 
 

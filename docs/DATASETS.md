@@ -75,3 +75,24 @@ curl -L -o resnet18-f37072fd.pth https://download.pytorch.org/models/resnet18-f3
 The code checks its full SHA-256
 (`f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec`) before
 use. `.gitignore` excludes `*.pth`.
+
+## EfficientAD inputs (only to fit `efficientad`)
+
+- **Teacher weights:** `pretrained_teacher_small.pth` from anomalib's
+  `efficientad_pretrained_weights.zip` release asset (the file used here has
+  SHA-256 `a16ded54719674435576aee641152616a640dfc6dc2b83115dab6e226610ae7d`;
+  each bundle records the hash it was fitted with).
+- **ImageNette:** fast.ai's `imagenette2.tgz`, a 10-class subset of ImageNet,
+  used only for EfficientAD's penalty term during training. Use it under
+  ImageNet's terms.
+
+```bash
+curl -L -o efficientad_pretrained_weights.zip \
+  https://github.com/open-edge-platform/anomalib/releases/download/efficientad_pretrained_weights/efficientad_pretrained_weights.zip
+curl -L -o imagenette2.tgz https://s3.amazonaws.com/fast-ai-imageclas/imagenette2.tgz
+unzip efficientad_pretrained_weights.zip && tar -xzf imagenette2.tgz imagenette2/train
+export VISIONEDGE_EFFICIENTAD_TEACHER=$PWD/efficientad_pretrained_weights/pretrained_teacher_small.pth
+export VISIONEDGE_IMAGENETTE=$PWD/imagenette2/train
+```
+
+Neither is committed, and a saved bundle loads without them.
