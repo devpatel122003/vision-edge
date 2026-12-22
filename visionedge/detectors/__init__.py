@@ -1,0 +1,42 @@
+"""Detector registry."""
+
+from __future__ import annotations
+
+from .base import Detector, postprocess
+from .pixel import PixelMean
+
+
+def _registry() -> dict[str, type[Detector]]:
+    from .autoencoder import AutoEncoder
+    from .padim import PaDiM
+    from .patch import PatchCore, PatchV1
+    from .reference import ReferencePatchCore
+
+    return {
+        "pixel": PixelMean,
+        "patch-v1": PatchV1,
+        "patchcore": PatchCore,
+        "patchcore-ref": ReferencePatchCore,
+        "padim": PaDiM,
+        "autoencoder": AutoEncoder,
+    }
+
+
+KINDS = ("pixel", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder")
+NOT_IMPLEMENTED = {"efficientad": "optional experiment not implemented; see docs/STATUS.md"}
+
+
+def get(kind: str) -> type[Detector]:
+    if kind in NOT_IMPLEMENTED:
+        raise NotImplementedError(f"{kind}: {NOT_IMPLEMENTED[kind]}")
+    reg = _registry()
+    if kind not in reg:
+        raise ValueError(f"unknown detector {kind!r}; choose from {', '.join(KINDS)}")
+    return reg[kind]
+
+
+def create(kind: str, **cfg) -> Detector:
+    return get(kind)(**cfg)
+
+
+__all__ = ["Detector", "PixelMean", "KINDS", "create", "get", "postprocess"]
