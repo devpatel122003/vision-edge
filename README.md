@@ -31,6 +31,11 @@ fools only the pixel baseline.*
 - On real data the 5% threshold holds on average (5.3% over 6,734 good
   images), but on any one batch of 100 good parts, 0% to 10% is normal.
 
+## Reproduce a false rejection
+
+Choose a split from [the dataset notes](docs/DATASETS.md) and follow [the usage guide](docs/USAGE.md). Keep the calibration threshold fixed and compare a good part before and after a camera change. Record both scores and whether each crosses the threshold. Recalibrating on the shifted examples would hide the effect being measured. See [the detector walkthrough](docs/HOW_IT_WORKS.md).
+
+
 ## Why this project
 
 Defective parts are rare and varied, so inspection detectors are usually
