@@ -1,26 +1,55 @@
 # VisionEdge
 
-**When does a simple anomaly detector win?** VisionEdge puts a mean-image
-pixel baseline next to patch-feature detectors (PatchCore, PaDiM) and a small
-autoencoder, on CPU, using seeded synthetic parts where each nuisance factor
-can be turned up one at a time. Every threshold is frozen from normal images
-before any test image is seen.
+**Visual anomaly detection on a CPU, measured honestly: when does a learned
+detector beat a simple pixel baseline, and why do good parts start getting
+rejected after a small camera change?**
 
-![Heatmaps from the pixel baseline and learned detectors](docs/images/showcase.png)
+VisionEdge compares seven anomaly detectors, from a mean-image pixel
+difference to PatchCore and PaDiM on ResNet-18 features, on synthetic parts
+where one nuisance factor (position, rotation, lighting, background, defect
+contrast) can be turned up at a time, and on three categories of the real
+VisA dataset. Every decision threshold is fixed from good images only, before
+any test image is scored, and every number in this README is generated from a
+committed run directory that records the code revision, seed, hardware and
+dependency versions.
 
-*Real output of `scripts/make_figures.py` on synthetic data. Row 1: a scratch;
-both detectors light up along it. Row 2: a good part 12 grey levels brighter;
-the pixel baseline flags it, the patch detector passes it. Row 3: on the
-harder v2 set the part is shifted and rotated slightly; the pixel baseline
-misses this scratch and PatchCore catches it.*
+![Demo: the viewer comparing the pixel baseline with a patch-feature detector](docs/images/demo.gif)
 
-## The result
+*Unedited screen capture of the viewer ([MP4](docs/images/demo.mp4), 52 s),
+recorded by `scripts/record_demo.py`. A scratch lights up both detectors; a
+good part that is 12 grey levels brighter fools only the pixel baseline; the
+evaluation tab shows per-defect counts and every false alarm.*
 
-On the original, perfectly aligned set both detectors catch all ten
-scratches and the difference in false alarms is within calibration noise.
-Once the part can move by up to 2 px and rotate by up to 5°, the pixel
-baseline's ranking falls apart while the feature detectors stay near
-perfect:
+## Why this project
+
+In visual inspection, defective parts are rare and varied, so detectors are
+usually trained on good parts only and flag whatever looks different. Two
+questions decide whether such a detector is usable, and benchmark tables
+rarely answer them:
+
+1. **Is a learned detector worth its cost?** A pixel difference against a
+   mean image is tiny and fast. Deep feature detectors need a backbone,
+   memory for a feature bank and 10 to 60 times the latency. When does that
+   pay off?
+2. **Does the threshold survive the real world?** AUROC, the usual headline
+   metric, ignores the threshold entirely. On a line, what matters is how
+   many good parts get rejected at the threshold you actually deploy, and
+   whether that holds when the camera moves a few pixels or the lighting
+   changes.
+
+This repository started as a single script (`inspect_cpu.py`, kept and still
+runnable) that compared the pixel baseline with one patch detector on ten
+synthetic images and declared them equal. Rebuilding it to answer the two
+questions above meant controlled data, a frozen threshold, confidence
+intervals and a study per nuisance factor.
+
+## What the results show
+
+**1. Alignment decides whether the pixel baseline works.** On the original,
+perfectly aligned images every detector catches all ten scratches. Let the
+part move by up to 2 px and rotate by up to 5 degrees (synthetic v2) and the
+pixel baseline's AUROC drops to 0.717, while the feature detectors stay at
+0.999 to 1.000:
 
 <!-- BEGIN GENERATED: headline -->
 | synthetic set | detector | image AUROC [95% CI] | scratches flagged | good parts flagged |
@@ -35,26 +64,59 @@ perfect:
 Source: [`benchmarks/20261222T040511Z-quality/results.jsonl`](benchmarks/20261222T040511Z-quality/results.jsonl) · revision `9d2a8c1ded` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: headline -->
 
-The catch: shift the part by 4 px and PatchCore and PaDiM still rank good
-and bad parts almost perfectly, yet reject every good part at their frozen
-thresholds; a 15° rotation does the same to all three patch-feature
-detectors. Details and every other table are in
-[BENCHMARKS.md](BENCHMARKS.md); the argument is written up in
-[docs/ARTICLE.md](docs/ARTICLE.md).
+Registering each image to the mean image before differencing
+(`pixel-aligned`) recovers part of the gap, and it is what makes the pixel
+baseline robust to small shifts: at a 4 px shift its false rejection is 5%
+instead of 100%, and at a 15 degree rotation 0% instead of 100%. It cannot
+undo 90 or 180 degree turns, and over five seeds it still averages AUROC
+0.812 against 1.000 for PatchCore and PaDiM.
 
-This is a research prototype on synthetic data. It makes no claim about
-accuracy on real products and has no production inspection approval.
+**2. Learned detectors keep their ranking under small shifts, but their
+thresholds break.** Shift the part by 4 px and PatchCore still separates
+good from scratched parts almost perfectly (AUROC 0.988), yet it rejects
+**every** good part at its frozen threshold. A 15 degree rotation does the
+same. Recalibrating only the threshold on 40 good images from the new
+condition, with the model unchanged, brings false rejection back to 3% with
+97% recall. The shift moved the score scale; it did not break the model.
 
-## Viewer
+![False rejection and AUROC as one factor changes](docs/images/shift.png)
+
+**3. Six calibration images make the false rejection rate a lottery.** The
+original script set its threshold at the 95th percentile of six good images.
+Drawing many such six-image sets from the same pool and applying each to the
+same test set, PatchCore's false rejection ranged from 2.5% to 32.5% (5th to
+95th percentile of draws). With 40 images it was 2.5% every time. The
+conformal rule used here also says up front when a set is too small: it needs
+at least 19 images for a 5% target.
+
+**4. Real images are much harder, and which detector wins depends on the
+object.** On VisA (real photographs, 224 px, conformal 5% threshold):
+
+<!-- BEGIN GENERATED: visa -->
+<!-- END GENERATED: visa -->
+
+*Summary pending: the pcb1 run is still in progress.*
+
+## Viewer, API and Docker
 
 ![Viewer: original, heatmap, mask and overlay for two detectors](docs/images/viewer-desktop.png)
 
-The Streamlit viewer shows original, heatmap, ground-truth mask and overlay
-in sync (zoom applies to all four), on a fixed colour scale with the frozen
-threshold marked. Decisions are written as text. A temporary threshold
-override is clearly labelled and never changes evaluation numbers. It also
-has a false-positive gallery, per-defect failure counts, review notes and a
-JSON report export. Uploaded images are processed in memory and not saved.
+The Streamlit viewer (`viewer.py`) shows original, heatmap, ground-truth mask
+and overlay in sync, on a fixed colour scale with the frozen threshold marked,
+for two detectors side by side. Decisions are written as text, not only
+colour. A temporary threshold override is labelled as such and never changes
+evaluation numbers. It also has a false-positive gallery, per-defect failure
+counts, review notes and a JSON report export. Uploaded images stay in memory.
+
+The same `Engine` serves a FastAPI endpoint (`POST /v1/score`, `GET /health`)
+with request limits, and the CLI. A CPU Docker image packages the API; CI
+builds it, serves a bundle and checks a scratched image is flagged:
+
+```bash
+docker build -t visionedge .
+python inspect_cpu.py   # writes artifacts/pixel.npz
+docker run --rm -p 8000:8000 -v "$PWD/artifacts:/models:ro" visionedge serve --bundle /models/pixel.npz --host 0.0.0.0
+```
 
 ## Quick start
 
@@ -120,18 +182,23 @@ rm -rf synthetic artifacts runs .venv
 ## Reproduce the experiments
 
 ```bash
+python -m pip install -r requirements-dev.txt -r requirements-reference.txt --extra-index-url https://download.pytorch.org/whl/cpu
+curl -L -o resnet18-f37072fd.pth https://download.pytorch.org/models/resnet18-f37072fd.pth
 python -m visionedge quality     --weights resnet18-f37072fd.pth --root runs
 python -m visionedge calibration --weights resnet18-f37072fd.pth --root runs
 python -m visionedge shift       --weights resnet18-f37072fd.pth --root runs
+python -m visionedge seeds       --weights resnet18-f37072fd.pth --root runs
 python -m visionedge bench --profile full --weights resnet18-f37072fd.pth --root runs
 python -m visionedge report --benchmarks runs
 ```
 
-Each command writes a run directory with the revision, dirty flag, command,
-seed, hardware, dependency versions, dataset manifest and raw JSONL. The
+VisA needs a separate download (1.9 GB, CC BY 4.0); the steps are in
+[docs/DATASETS.md](docs/DATASETS.md). Each command writes a run directory with
+the revision, dirty flag, command, seed, hardware, dependency versions,
+dataset manifest and raw JSONL; `report` turns them into the tables here and
+in [BENCHMARKS.md](BENCHMARKS.md), and CI fails if the two disagree. The
 `patchcore-ref` detector needs `requirements-reference.txt` (anomalib 2.9.1);
-without it that detector is recorded as skipped. For MVTec AD or VisA, see
-[docs/DATASETS.md](docs/DATASETS.md).
+without it that detector is recorded as skipped.
 
 ## How it works
 
@@ -159,32 +226,56 @@ flowchart LR
   RES --> REP["report.py<br/>tables and plots"]
 ```
 
-The threshold is chosen once from held-out normal images and stored in the
-bundle; why that matters most is explained in
-[docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md).
+| Detector | What it compares | Model state |
+|---|---|---|
+| `pixel` | each pixel with the mean of the good training images | one mean image |
+| `pixel-aligned` | the same, after aligning the image to the mean (OpenCV ECC, rotation plus translation) and normalising brightness | one mean image |
+| `patch-v1` | ResNet-18 layer-2 patch features with their nearest neighbour in a random subset of training patches (the original method) | feature bank |
+| `patchcore` | layer-2 and layer-3 features against a greedy coreset, as in PatchCore (reimplemented here) | feature bank |
+| `patchcore-ref` | anomalib 2.9.1's PatchCore on the same weights, as a reference | feature bank |
+| `padim` | a Gaussian per feature-map position, scored by Mahalanobis distance | means and covariances |
+| `autoencoder` | the reconstruction error of a small convolutional autoencoder | network weights |
+
+The threshold is chosen once from held-out good images with a conformal rule
+(target 5% false rejection) and stored in the model bundle with the
+calibration details; test labels cannot reach it, and a test proves that.
+[docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md) explains why this choice matters
+more than the choice of detector.
+
+Speed and memory (CPU, 2 threads, full table in
+[BENCHMARKS.md](BENCHMARKS.md#5-latency-throughput-and-memory)): summary pending the benchmark rerun.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `visionedge/` | the package: data, synthetic generator, detectors, calibration, metrics, studies, benchmark, report, API |
+| `inspect_cpu.py` | the original script's interface, now running on the package |
+| `viewer.py` | Streamlit viewer |
+| `benchmarks/` | committed run directories (metrics, manifests and metadata; no images or weights) |
+| `tests/` | unit and integration tests on seeded synthetic data |
+| `scripts/` | figure, screenshot and demo recording scripts |
+| `docs/` | design requirements, design note, dataset sources and images |
 
 ## Limitations
 
-- Synthetic data only. No MVTec AD, VisA or real product images have been
-  run. The synthetic part is simple and high-contrast.
-- `patchcore` is a reimplementation that scores images by the maximum of the
-  smoothed map; `patchcore-ref` (anomalib) uses the paper's re-weighting.
-- CPU only, on a shared cloud VM; latency numbers will differ on your
+- Three VisA categories at 224 px; MVTec AD has not been run (its licence
+  requires a manual download). Synthetic parts are simple and high-contrast.
+- `patchcore` scores an image by the maximum of its smoothed map;
+  `patchcore-ref` (anomalib) uses the paper's re-weighting. They agree on
+  synthetic data and differ slightly on VisA.
+- CPU only, measured on a shared cloud VM, so latency will differ on your
   machine. No GPU, TensorRT or quantised runs. EfficientAD is not
   implemented.
-- The autoencoder has a deliberately small fixed training budget.
-- Hosted CI has not been observed running yet; the workflow is validated
-  locally.
+- The autoencoder has a deliberately small, fixed training budget.
+- No accuracy claim is made about any real production line.
 
 ## More
 
-- [BENCHMARKS.md](BENCHMARKS.md): all measurements, methods and pending runs
+- [BENCHMARKS.md](BENCHMARKS.md): every table, the method behind it and what is still pending
 - [docs/DESIGN.md](docs/DESIGN.md): requirements and where each is implemented and tested
-- [docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md): the most consequential choice and the rejected alternative
-- [docs/DATASETS.md](docs/DATASETS.md): data sources, licences and acquisition
-- [docs/ARTICLE.md](docs/ARTICLE.md): engineering write-up draft
-- [docs/INTERVIEW.md](docs/INTERVIEW.md): pitch, architecture walk, hard questions
-- [docs/demo.md](docs/demo.md): 75-second demo script and recording steps
+- [docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md): the threshold decision and the rejected alternative
+- [docs/DATASETS.md](docs/DATASETS.md): data sources, licences and download steps
 
 ## Attribution
 
