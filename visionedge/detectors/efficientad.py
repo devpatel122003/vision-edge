@@ -150,10 +150,18 @@ class EfficientAD(Detector):
 
         data = torch.from_numpy(np.ascontiguousarray(train.transpose(0, 3, 1, 2)))  # resized per batch
         with torch.no_grad():
-            ys = [self.model.teacher(self._resize(data[i : i + 16])) for i in range(0, len(data), 16)]
-            y = torch.cat(ys)
-            mean = y.mean(dim=(0, 2, 3))
-            std = torch.sqrt((y**2).mean(dim=(0, 2, 3)) - mean**2)
+            # Running sums: holding every teacher map (384 channels at 64 x 64 per image) needs gigabytes.
+            total = total_sq = None
+            count = 0
+            for i in range(0, len(data), 16):
+                y = self.model.teacher(self._resize(data[i : i + 16])).double()
+                s1, s2 = y.sum(dim=(0, 2, 3)), (y**2).sum(dim=(0, 2, 3))
+                total = s1 if total is None else total + s1
+                total_sq = s2 if total_sq is None else total_sq + s2
+                count += y.shape[0] * y.shape[2] * y.shape[3]
+            mean = total / count
+            std = torch.sqrt(total_sq / count - mean**2)
+            mean, std = mean.float(), std.float()
             self.model.mean_std.update({"mean": mean[None, :, None, None], "std": std[None, :, None, None]})
 
         pool = _imagenette_pool(Path(os.environ[IMAGENETTE_ENV]), self.pool, self.model_px, self.seed)
