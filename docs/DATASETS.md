@@ -57,8 +57,8 @@ python -m visionedge quality --weights resnet18-f37072fd.pth --synthetic --visa 
     --visa-categories candle capsules pcb1 --size 224 --label visa --root runs
 ```
 
-**Status: run on candle, capsules and pcb1** (see
-[BENCHMARKS.md section 7](../BENCHMARKS.md#7-real-images-visa-candle-capsules-pcb1)).
+**Status: run in progress on candle, capsules and pcb1**; results will be
+added to [BENCHMARKS.md section 7](../BENCHMARKS.md#7-real-images-visa-candle-capsules-pcb1).
 Split sizes from `1cls.csv`: candle 900 train / 100 normal and 100 anomalous
 test; capsules 542 / 60 / 100; pcb1 904 / 100 / 100. Only metrics, manifests
 (file names and hashes) and run metadata are committed; no VisA image is.

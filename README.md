@@ -7,8 +7,8 @@ rejected after a small camera change?**
 VisionEdge compares seven anomaly detectors, from a mean-image pixel
 difference to PatchCore and PaDiM on ResNet-18 features, on synthetic parts
 where one nuisance factor (position, rotation, lighting, background, defect
-contrast) can be turned up at a time, and on three categories of the real
-VisA dataset. Every decision threshold is fixed from good images only, before
+contrast) can be turned up at a time, with a real-image evaluation on VisA
+in progress. Every decision threshold is fixed from good images only, before
 any test image is scored, and every number in this README is generated from a
 committed run directory that records the code revision, seed, hardware and
 dependency versions.
@@ -29,7 +29,7 @@ rarely answer them:
 
 1. **Is a learned detector worth its cost?** A pixel difference against a
    mean image is tiny and fast. Deep feature detectors need a backbone,
-   memory for a feature bank and 10 to 60 times the latency. When does that
+   memory for a feature bank and, measured here, 6 to 16 times the latency. When does that
    pay off?
 2. **Does the threshold survive the real world?** AUROC, the usual headline
    metric, ignores the threshold entirely. On a line, what matters is how
@@ -89,14 +89,14 @@ same test set, PatchCore's false rejection ranged from 2.5% to 32.5% (5th to
 conformal rule used here also says up front when a set is too small: it needs
 at least 19 images for a 5% target.
 
-**4. Real images are much harder, and which detector wins depends on the
-object.** On VisA (real photographs, 224 px, conformal 5% threshold):
+**4. Real images.** The same studies run on three categories of the real
+VisA dataset (candle, capsules, pcb1; real photographs at 224 px, conformal
+5% threshold). That run was still in progress when this version was
+published; its table will appear here and in
+[BENCHMARKS.md](BENCHMARKS.md#7-real-images-visa-candle-capsules-pcb1).
 
 <!-- BEGIN GENERATED: visa -->
-Pending: no `visa` run under benchmarks/ yet.
 <!-- END GENERATED: visa -->
-
-*Summary pending: the pcb1 run is still in progress.*
 
 ## Viewer, API and Docker
 
@@ -244,7 +244,13 @@ calibration details; test labels cannot reach it, and a test proves that.
 more than the choice of detector.
 
 Speed and memory (CPU, 2 threads, full table in
-[BENCHMARKS.md](BENCHMARKS.md#5-latency-throughput-and-memory)): summary pending the benchmark rerun.
+[BENCHMARKS.md](BENCHMARKS.md#5-latency-throughput-and-memory)): one 128 px image takes 1.5 ms
+with the pixel baseline, 9 to 18 ms with the patch detectors and 17 ms with
+PaDiM; at 224 px, 2.9 ms against 20 to 47 ms. Peak memory is about 140 MiB
+for the pixel baseline and 490 to 700 MiB for the backbone detectors. The
+latency per image comes mostly from the ResNet-18 forward pass, not from the
+nearest-neighbour search. The benchmark code can also time the backbone under
+ONNX Runtime and the aligned baseline; that run has not been made yet.
 
 ## Repository layout
 
@@ -260,11 +266,12 @@ Speed and memory (CPU, 2 threads, full table in
 
 ## Limitations
 
-- Three VisA categories at 224 px; MVTec AD has not been run (its licence
-  requires a manual download). Synthetic parts are simple and high-contrast.
+- Real-image results (VisA) are not yet committed; MVTec AD has not been run
+  (its licence requires a manual download). Synthetic parts are simple and
+  high-contrast.
 - `patchcore` scores an image by the maximum of its smoothed map;
-  `patchcore-ref` (anomalib) uses the paper's re-weighting. They agree on
-  synthetic data and differ slightly on VisA.
+  `patchcore-ref` (anomalib) uses the paper's re-weighting. They agree
+  closely on synthetic data.
 - CPU only, measured on a shared cloud VM, so latency will differ on your
   machine. No GPU, TensorRT or quantised runs. EfficientAD is not
   implemented.
