@@ -12,6 +12,9 @@ Method
   reversed) to spread drift and thermal effects across strategies.
 - p50 and p95 are reported per configuration from all timed batches pooled
   across repeats; p99 only when there are at least 100 samples.
+- Backbone detectors at the default bank also run with the backbone exported
+  to ONNX and executed by ONNX Runtime (CPU provider, same thread count), so
+  the two backends are timed on the same bundle, images and machine.
 """
 
 from __future__ import annotations
@@ -25,7 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import data, metrics, pipeline, synthetic
+from . import data, features, metrics, pipeline, synthetic
 from .experiments import Run, peak_rss_kib
 from .inference import Engine, batches
 from .render import overlay
@@ -34,15 +37,26 @@ from .studies import available
 STAGES = ("decode", "transform", "embed", "search", "post", "render")
 
 
+def _has_onnxruntime() -> bool:
+    try:
+        import onnx  # noqa: F401
+        import onnxruntime  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
 def render(x: np.ndarray, maps: np.ndarray, vmax: float) -> list[np.ndarray]:
     """The viewer's per-image rendering work: colour map plus overlay."""
     return [overlay(img, m, vmax) for img, m in zip(x, maps)]
 
 
-def child(bundle_path: str, data_root: str, batch: int, weights: str | None) -> dict:
+def child(
+    bundle_path: str, data_root: str, batch: int, weights: str | None, backend: str = "torch", onnx_path=None
+) -> dict:
     """Runs inside the subprocess: one configuration, one repeat."""
     t0 = time.perf_counter()
-    eng = Engine(Path(bundle_path), weights=weights)
+    eng = Engine(Path(bundle_path), weights=weights, backend=backend, onnx_path=onnx_path)
     setup_ms = 1000 * (time.perf_counter() - t0)
     ds = data.load_folder(Path(data_root), split_policy="hash", n_val=20)
     test = ds.split("test")
@@ -97,7 +111,14 @@ def summarise(rows: list[dict]) -> dict:
 PROFILES = {
     # name: (detectors, resolutions, patchcore banks, batch sizes, repeats, n test per class)
     "smoke": (("pixel", "patch-v1"), (128,), (256,), (1, 8), 2, 8),
-    "full": (("pixel", "patch-v1", "patchcore", "padim", "autoencoder"), (128, 224), (256, 1024, 4096), (1, 8), 5, 40),
+    "full": (
+        ("pixel", "pixel-aligned", "patch-v1", "patchcore", "padim", "autoencoder"),
+        (128, 224),
+        (256, 1024, 4096),
+        (1, 8),
+        5,
+        40,
+    ),
 }
 
 
@@ -143,8 +164,14 @@ def run(args) -> Path:
                 )
                 bp = rn.dir / "_bundles" / f"{kind}-{size}-{bank}.npz"
                 pipeline.save(bp, det, cal, ds)
+                base = {"detector": kind, "size": size, "bank": bank, "bundle": str(bp)}
                 for b in bsizes:
-                    configs.append({"detector": kind, "size": size, "bank": bank, "batch": b, "bundle": str(bp)})
+                    configs.append({**base, "batch": b, "backend": "torch", "onnx": None})
+                if det.needs_backbone and bank in (None, 1024) and _has_onnxruntime():
+                    op = bp.with_suffix(".onnx")
+                    features.export_onnx(det.torch_net, op, size)
+                    for b in bsizes:
+                        configs.append({**base, "batch": b, "backend": "onnx", "onnx": str(op)})
     results: dict[int, list[dict]] = {i: [] for i in range(len(configs))}
     failures = []
     pkg_parent = str(Path(__file__).resolve().parent.parent)
@@ -167,6 +194,8 @@ def run(args) -> Path:
                 str(root),
                 str(c["batch"]),
                 args.weights or "",
+                c["backend"],
+                c["onnx"] or "",
             ]
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=args.timeout, env=env)
             if p.returncode:
@@ -175,12 +204,12 @@ def run(args) -> Path:
             child_row = json.loads(p.stdout.strip().splitlines()[-1])
             results[i].append(child_row)
             with (rn.dir / "raw.jsonl").open("a") as raw:  # per-batch samples, written as they arrive
-                cfg = {k: v for k, v in c.items() if k != "bundle"}
+                cfg = {k: v for k, v in c.items() if k not in ("bundle", "onnx")}
                 raw.write(json.dumps({**cfg, "repeat": rep, **child_row}) + "\n")
         print(f"repeat {rep + 1}/{repeats} done", flush=True)
     for i, c in enumerate(configs):
         if results[i]:
-            row = {k: v for k, v in c.items() if k != "bundle"} | summarise(results[i])
+            row = {k: v for k, v in c.items() if k not in ("bundle", "onnx")} | summarise(results[i])
             rn.log(row)
     rn.meta["threads"] = args.threads
     rn.write_meta()
@@ -196,5 +225,5 @@ def run(args) -> Path:
 
 
 if __name__ == "__main__":
-    bundle_path, data_root, batch, weights = sys.argv[1:5]
-    print(json.dumps(child(bundle_path, data_root, int(batch), weights or None)))
+    bundle_path, data_root, batch, weights, backend, onnx_path = sys.argv[1:7]
+    print(json.dumps(child(bundle_path, data_root, int(batch), weights or None, backend, onnx_path or None)))

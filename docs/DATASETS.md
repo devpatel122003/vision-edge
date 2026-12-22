@@ -46,11 +46,23 @@ and use its `split_csv/1cls.csv`. The adapter reads that CSV, keeps the
 published train/test split and reserves calibration images from the normal
 train rows.
 
+The archive (`VisA_20220922.tar`, 1,929,840,640 bytes) unpacks to one folder
+per category plus `LICENSE-DATASET`. Put the split file next to them:
+
 ```bash
-python -m visionedge quality --weights ... --synthetic --visa /data/VisA --visa-categories candle pcb1 --root runs
+mkdir -p /data/VisA && tar -xf VisA_20220922.tar -C /data/VisA LICENSE-DATASET candle capsules pcb1
+mkdir -p /data/VisA/split_csv
+curl -L -o /data/VisA/split_csv/1cls.csv https://raw.githubusercontent.com/amazon-science/spot-diff/main/split_csv/1cls.csv
+python -m visionedge quality --weights resnet18-f37072fd.pth --synthetic --visa /data/VisA \
+    --visa-categories candle capsules pcb1 --size 224 --label visa --root runs
 ```
 
-**Status: adapter tested only on a synthetic CSV fixture. Not run on VisA.**
+**Status: run on candle, capsules and pcb1** (see
+[BENCHMARKS.md section 7](../BENCHMARKS.md#7-real-images-visa-candle-capsules-pcb1)).
+Split sizes from `1cls.csv`: candle 900 train / 100 normal and 100 anomalous
+test; capsules 542 / 60 / 100; pcb1 904 / 100 / 100. Only metrics, manifests
+(file names and hashes) and run metadata are committed; no VisA image is.
+Attribution: VisA, Amazon, CC BY 4.0.
 
 ## Pretrained weights
 

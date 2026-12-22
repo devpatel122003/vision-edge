@@ -1,0 +1,15 @@
+.git
+.github
+**/__pycache__
+.ruff_cache
+.pytest_cache
+artifacts
+runs
+synthetic
+benchmarks
+docs
+tests
+scripts
+*.npz
+*.onnx
+*.pth
