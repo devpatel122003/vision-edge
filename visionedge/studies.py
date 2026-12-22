@@ -15,7 +15,7 @@ import numpy as np
 from . import calibration, data, features, metrics, pipeline, synthetic
 from .experiments import Run
 
-DEFAULT_DETECTORS = ("pixel", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder")
+DEFAULT_DETECTORS = ("pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder")
 DETECTOR_CFG = {
     "patch-v1": {"budget": 512, "seed": 42},
     "patchcore": {"budget": 1024},
@@ -202,12 +202,41 @@ def shift_study(args) -> Path:
         meta = pipeline.save(run.dir / "_bundles" / f"{kind}.npz", det, cal, ds)
         fitted[kind] = pipeline.engine_from(det, meta)
     for factor in args.factors:
+        recal = {}
+        if args.n_recal:
+            # A separate draw from the same shifted condition: good parts only, a
+            # different seed, so no recalibration image is also a test image.
+            for level, folder in synthetic.generate_shift(
+                work / "recal", factor, seed=args.seed + 200, n_good=args.n_recal, n_scratch=0
+            ):
+                recal[level] = sorted((folder / "test" / "good").glob("*.png"))
         for level, folder in synthetic.generate_shift(
             work / "shift", factor, seed=args.seed + 100, n_good=args.n_shift, n_scratch=args.n_shift
         ):
             tds = data.load_folder(folder, category=f"{factor}", split_policy="hash")
+            recal_paths = recal.get(level, [])
+            y = np.array([s.label for s in tds.split("test")])
             for eng in fitted.values():
-                row = pipeline.evaluate(eng, tds, batch=8, n_boot=args.n_boot, warmup=False)
+                row = pipeline.evaluate(eng, tds, batch=8, n_boot=args.n_boot, warmup=False, keep_maps=True)
+                extra = {}
+                if recal_paths:
+                    # Same model, new threshold: the conformal rule applied to good parts
+                    # captured under the new condition (never the test images).
+                    rs = np.concatenate(
+                        [
+                            eng.run_arrays(pipeline.load_images(recal_paths[i : i + 8], eng.size)).scores
+                            for i in range(0, len(recal_paths), 8)
+                        ]
+                    )
+                    c = calibration.calibrate(rs, rule="conformal", alpha=args.alpha)
+                    m = metrics.classification(y, row["_scores"], c["threshold"])
+                    extra = {
+                        "recal_n": len(recal_paths),
+                        "recal_threshold": c["threshold"],
+                        "recal_false_rejection_rate": m["false_rejection_rate"],
+                        "recal_recall": m["recall"],
+                        "recal_warning": c["warning"],
+                    }
                 keep = (
                     "detector",
                     "threshold",
@@ -224,7 +253,22 @@ def shift_study(args) -> Path:
                     "precision",
                     "bootstrap",
                 )
-                run.log({"factor": factor, "level": level, "dataset_version": tds.version, **{k: row[k] for k in keep}})
+                run.log(
+                    {
+                        "factor": factor,
+                        "level": level,
+                        "dataset_version": tds.version,
+                        **{k: row[k] for k in keep},
+                        **extra,
+                    }
+                )
             print(f"shift {factor} {level} done", flush=True)
-    run.checks({"one_factor_at_a_time": True, "thresholds_frozen_from_nominal_val": True})
+    run.checks(
+        {
+            "one_factor_at_a_time": True,
+            "thresholds_frozen_from_nominal_val": True,
+            "recalibration_images_disjoint_from_test": True,
+            "recalibration_changes_threshold_only": True,
+        }
+    )
     return run.dir

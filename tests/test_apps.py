@@ -163,3 +163,31 @@ def test_viewer_defaults_compare_pixel_with_learned(in_tmp):
     at = AppTest.from_file(str(in_tmp / "viewer.py"), default_timeout=120).run()
     assert not at.exception
     assert "pixel" in at.sidebar.selectbox[0].value and "patch-v1" in at.sidebar.selectbox[1].value
+
+
+def test_shift_study_recalibration_is_threshold_only(in_tmp):
+    from visionedge import report, studies
+
+    args = types.SimpleNamespace(
+        root=str(in_tmp / "runs"),
+        seed=1,
+        size=128,
+        factors=["position"],
+        detectors=["pixel", "pixel-aligned"],
+        weights=None,
+        random_backbone=None,
+        alpha=0.05,
+        n_boot=0,
+        n_shift=6,
+        n_recal=19,
+    )
+    out = studies.shift_study(args)
+    rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert {r["detector"] for r in rows} == {"pixel", "pixel-aligned"}
+    for r in rows:
+        assert r["recal_n"] == 19 and r["recal_warning"] is None
+        assert r["recal_threshold"] != r["threshold"]
+    recal = sorted((out / "_data" / "recal" / "position" / "1" / "test" / "good").glob("*.png"))
+    test = sorted((out / "_data" / "shift" / "position" / "1" / "test" / "good").glob("*.png"))
+    assert not {p.read_bytes() for p in recal} & {p.read_bytes() for p in test}
+    assert "→" in report.shift_block(out)

@@ -104,7 +104,7 @@ def main(argv=None) -> int:
         q.add_argument(
             "--detectors",
             nargs="+",
-            default=["pixel", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder"],
+            default=["pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder"],
         )
         q.add_argument("--alpha", type=float, default=0.05)
         q.add_argument("--n-boot", type=int, default=1000)
@@ -122,7 +122,10 @@ def main(argv=None) -> int:
             q.add_argument("--draws", type=int, default=500)
         if name == "shift":
             q.add_argument("--factors", nargs="+", default=sorted(synthetic.SHIFT_LEVELS))
-            q.add_argument("--n-shift", type=int, default=20)
+            q.add_argument("--n-shift", type=int, default=40)
+            q.add_argument(
+                "--n-recal", type=int, default=40, help="good images per shifted level for recalibration (0 = off)"
+            )
         if name == "bench":
             q.add_argument("--profile", choices=["smoke", "full"], default="smoke")
             q.add_argument("--repeats", type=int)

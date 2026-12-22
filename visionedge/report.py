@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = {"BENCHMARKS.md": ROOT / "BENCHMARKS.md", "README.md": ROOT / "README.md"}
 IMAGES = ROOT / "docs" / "images"
-ORDER = ["pixel", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder"]
+ORDER = ["pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder"]
 
 
 def latest(bench: Path, study: str) -> Path | None:
@@ -105,6 +105,7 @@ def headline_block(run: Path) -> str:
         ("synthetic-v1", "pixel"),
         ("synthetic-v1", "patch-v1"),
         ("synthetic-v2", "pixel"),
+        ("synthetic-v2", "pixel-aligned"),
         ("synthetic-v2", "patch-v1"),
         ("synthetic-v2", "patchcore"),
     }
@@ -177,13 +178,23 @@ def shift_block(run: Path) -> str:
             cells = [level]
             for d in dets:
                 r = next(x for x in rs if x["factor"] == factor and x["level"] == level and x["detector"] == d)
-                cells.append(f"{f3(r['image_auroc'])} / {pct(r['false_rejection_rate'])} / {pct(r['recall'])}")
+                cell = f"{f3(r['image_auroc'])} / {pct(r['false_rejection_rate'])} / {pct(r['recall'])}"
+                if r.get("recal_n"):
+                    cell += f" → {pct(r['recal_false_rejection_rate'])} / {pct(r['recal_recall'])}"
+                cells.append(cell)
             body.append(cells)
         blocks.append(f"**{factor}**\n\n" + table(["level", *dets], body))
     n = rs[0]
+    recal = (
+        f" After the arrow: false rejection / recall once the threshold alone is recalibrated (conformal, 5%) "
+        f"on {n['recal_n']} good images from the shifted condition that are not in the test set. The model is "
+        "not refit, so AUROC does not change: recalibration fixes a moved score scale, not lost ranking."
+        if n.get("recal_n")
+        else ""
+    )
     return (
         "Each cell: image AUROC / false rejection / recall at the frozen threshold. "
-        f"{n['n_normal']} normal and {n['n_anomalous']} scratched images per level.\n\n"
+        f"{n['n_normal']} normal and {n['n_anomalous']} scratched images per level.{recal}\n\n"
         + "\n\n".join(blocks)
         + "\n\n"
         + run_line(run)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .aligned import PixelAligned
 from .base import Detector, postprocess
 from .pixel import PixelMean
 
@@ -14,6 +15,7 @@ def _registry() -> dict[str, type[Detector]]:
 
     return {
         "pixel": PixelMean,
+        "pixel-aligned": PixelAligned,
         "patch-v1": PatchV1,
         "patchcore": PatchCore,
         "patchcore-ref": ReferencePatchCore,
@@ -22,7 +24,7 @@ def _registry() -> dict[str, type[Detector]]:
     }
 
 
-KINDS = ("pixel", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder")
+KINDS = ("pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder")
 NOT_IMPLEMENTED = {"efficientad": "optional experiment not implemented; see docs/STATUS.md"}
 
 
@@ -39,4 +41,4 @@ def create(kind: str, **cfg) -> Detector:
     return get(kind)(**cfg)
 
 
-__all__ = ["Detector", "PixelMean", "KINDS", "create", "get", "postprocess"]
+__all__ = ["Detector", "PixelAligned", "PixelMean", "KINDS", "create", "get", "postprocess"]

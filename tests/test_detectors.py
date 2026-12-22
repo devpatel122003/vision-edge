@@ -13,7 +13,8 @@ from conftest import HAS_ANOMALIB, needs_torch
 from visionedge import bundle, data, detectors, features, pipeline
 from visionedge.inference import Engine
 
-KINDS = ["pixel", "patch-v1", "patchcore", "padim", "autoencoder"]
+KINDS = ["pixel", "pixel-aligned", "patch-v1", "patchcore", "padim", "autoencoder"]
+NO_BACKBONE = ("pixel", "pixel-aligned", "autoencoder")
 CFG = {
     "patch-v1": {"budget": 64, "seed": 42},
     "patchcore": {"budget": 64},
@@ -31,9 +32,7 @@ def ds(v2_small):
 
 
 def _fit(ds, kind):
-    return pipeline.fit(
-        ds, kind, random_init_seed=0 if kind not in ("pixel", "autoencoder") else None, **CFG.get(kind, {})
-    )
+    return pipeline.fit(ds, kind, random_init_seed=0 if kind not in NO_BACKBONE else None, **CFG.get(kind, {}))
 
 
 @needs_torch
@@ -48,7 +47,7 @@ def test_round_trip(ds, kind, tmp_path):
     assert meta["backbone"] is None or meta["backbone"]["smoke_test_only"]
     eng = Engine(tmp_path / f"{kind}.npz")
     np.testing.assert_allclose(eng.run_arrays(x).scores, scores, rtol=1e-5, atol=1e-6)
-    assert eng.version["smoke_test_only"] == (kind not in ("pixel", "autoencoder"))
+    assert eng.version["smoke_test_only"] == (kind not in NO_BACKBONE)
     for key in (
         "seed",
         "size",
@@ -135,3 +134,28 @@ def test_registry():
         detectors.get("nope")
     with pytest.raises(bundle.BundleError, match="not found"):
         bundle.load("does-not-exist.npz")
+
+
+def test_alignment_undoes_small_shift_and_lighting(ds):
+    """A good part moved 4 px and dimmed by 20% should still look normal after alignment."""
+    import cv2
+
+    train = pipeline.load_images(ds.paths("train"), 128)
+    plain = detectors.create("pixel").fit([train])
+    aligned = detectors.create("pixel-aligned").fit([train])
+    good = pipeline.load_images([s.abspath(ds.root) for s in ds.split("test") if s.label == 0][:4], 128)
+    moved = np.stack(
+        [cv2.warpAffine(g, np.float32([[1, 0, 4], [0, 1, 0]]), (128, 128), borderMode=cv2.BORDER_REFLECT) for g in good]
+    )
+    moved = np.clip(moved * 0.8, 0, 1)
+    ratio_plain = plain.score_batch(moved).mean() / plain.score_batch(good).mean()
+    ratio_aligned = aligned.score_batch(moved).mean() / aligned.score_batch(good).mean()
+    assert ratio_aligned < 1.5 < ratio_plain
+    assert aligned.failures == 0
+
+
+def test_alignment_failure_falls_back(ds):
+    det = detectors.create("pixel-aligned").fit([pipeline.load_images(ds.paths("train"), 128)])
+    flat = np.full((1, 128, 128, 3), 0.5, np.float32)  # no texture: ECC cannot converge
+    scores = det.score_batch(flat)
+    assert np.isfinite(scores).all() and det.failures == 1
