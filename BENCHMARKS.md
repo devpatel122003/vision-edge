@@ -594,8 +594,49 @@ detectors refit with other seeds: a seed changes which training images are
 held out for calibration and each detector's own randomness.
 
 <!-- BEGIN GENERATED: visaseeds -->
-Pending: no `visaseeds` run under benchmarks/ yet.
+| data | detector | seeds | image AUROC: mean ± sd (min to max) | recall | false rejection |
+|---|---|---|---|---|---|
+| candle | pixel | 5 | 0.760 ± 0.005 (0.755 to 0.767) | 28.4% ± 6.5% (18.0% to 34.0%) | 5.0% ± 1.4% (3.0% to 7.0%) |
+| candle | pixel-aligned | 5 | 0.702 ± 0.003 (0.698 to 0.707) | 31.0% ± 2.2% (27.0% to 32.0%) | 2.8% ± 0.4% (2.0% to 3.0%) |
+| candle | patch-v1 | 5 | 0.810 ± 0.026 (0.775 to 0.833) | 33.6% ± 5.7% (26.0% to 41.0%) | 3.2% ± 2.2% (0.0% to 6.0%) |
+| candle | patchcore | 5 | 0.933 ± 0.008 (0.924 to 0.942) | 74.6% ± 4.3% (68.0% to 79.0%) | 4.8% ± 2.3% (2.0% to 8.0%) |
+| candle | patchcore-ref | 5 | 0.919 ± 0.009 (0.908 to 0.928) | 68.8% ± 4.3% (63.0% to 74.0%) | 4.2% ± 1.3% (3.0% to 6.0%) |
+| candle | padim | 5 | 0.854 ± 0.023 (0.818 to 0.875) | 33.4% ± 8.0% (25.0% to 44.0%) | 4.6% ± 1.5% (2.0% to 6.0%) |
+| candle | autoencoder | 5 | 0.671 ± 0.009 (0.660 to 0.679) | 20.2% ± 2.9% (18.0% to 25.0%) | 5.0% ± 2.0% (3.0% to 8.0%) |
+| capsules | pixel | 5 | 0.481 ± 0.003 (0.476 to 0.485) | 10.0% ± 2.0% (8.0% to 12.0%) | 8.0% ± 3.6% (1.7% to 10.0%) |
+| capsules | pixel-aligned | 5 | 0.466 ± 0.013 (0.450 to 0.483) | 5.2% ± 2.2% (3.0% to 8.0%) | 5.0% ± 3.1% (1.7% to 8.3%) |
+| capsules | patch-v1 | 5 | 0.595 ± 0.033 (0.556 to 0.630) | 10.0% ± 5.3% (5.0% to 19.0%) | 6.0% ± 6.4% (0.0% to 16.7%) |
+| capsules | patchcore | 5 | 0.753 ± 0.021 (0.717 to 0.769) | 36.2% ± 4.1% (30.0% to 40.0%) | 2.7% ± 1.9% (0.0% to 5.0%) |
+| capsules | patchcore-ref | 5 | 0.716 ± 0.031 (0.672 to 0.759) | 31.8% ± 6.1% (22.0% to 37.0%) | 4.0% ± 0.9% (3.3% to 5.0%) |
+| capsules | padim | 5 | 0.616 ± 0.046 (0.568 to 0.679) | 12.6% ± 8.1% (3.0% to 24.0%) | 3.3% ± 2.0% (0.0% to 5.0%) |
+| capsules | autoencoder | 5 | 0.824 ± 0.014 (0.803 to 0.843) | 8.2% ± 4.0% (3.0% to 14.0%) | 1.3% ± 1.4% (0.0% to 3.3%) |
+| pcb1 | pixel | 5 | 0.763 ± 0.002 (0.761 to 0.766) | 15.4% ± 2.3% (13.0% to 18.0%) | 6.8% ± 1.8% (5.0% to 9.0%) |
+| pcb1 | pixel-aligned | 5 | 0.831 ± 0.003 (0.827 to 0.835) | 20.6% ± 4.8% (17.0% to 29.0%) | 4.2% ± 2.2% (3.0% to 8.0%) |
+| pcb1 | patch-v1 | 5 | 0.779 ± 0.093 (0.663 to 0.849) | 29.8% ± 12.4% (15.0% to 44.0%) | 5.0% ± 2.3% (3.0% to 8.0%) |
+| pcb1 | patchcore | 5 | 0.902 ± 0.008 (0.893 to 0.912) | 64.4% ± 6.2% (58.0% to 74.0%) | 7.6% ± 1.9% (5.0% to 9.0%) |
+| pcb1 | patchcore-ref | 5 | 0.884 ± 0.020 (0.854 to 0.904) | 55.6% ± 5.7% (47.0% to 63.0%) | 6.6% ± 2.7% (4.0% to 11.0%) |
+| pcb1 | padim | 5 | 0.872 ± 0.016 (0.857 to 0.891) | 62.2% ± 6.6% (52.0% to 68.0%) | 13.0% ± 3.3% (9.0% to 18.0%) |
+| pcb1 | autoencoder | 5 | 0.394 ± 0.019 (0.373 to 0.424) | 4.0% ± 1.6% (2.0% to 6.0%) | 4.8% ± 1.6% (2.0% to 6.0%) |
+
+Seeds 7, 8, 9, 10, 11. The test images are the same for every seed; a seed changes which training images are held out for calibration and each detector's own randomness. Same pretrained backbone throughout.
+
+Source: [`benchmarks/20261222T032944Z-visa/results.jsonl`](benchmarks/20261222T032944Z-visa/results.jsonl) · revision `3a9c881b62` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+
+Source: [`benchmarks/20261222T072734Z-visaseeds/results.jsonl`](benchmarks/20261222T072734Z-visaseeds/results.jsonl) · revision `7b77940c1e` · seed 8 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+
+Source: [`benchmarks/20261222T072739Z-visaseeds/results.jsonl`](benchmarks/20261222T072739Z-visaseeds/results.jsonl) · revision `7b77940c1e` · seed 10 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: visaseeds -->
+
+Reading: PatchCore's ranking barely moves between seeds (image AUROC sd 0.008
+to 0.021), so its lead over the other detectors in section 7 is not luck of
+one seed. Its decisions move more: pcb1 recall ranges from 58% to 74%, and
+seed 7 (section 7) happened to be the best of the five. Two other results
+hold across seeds: the autoencoder has the highest capsules AUROC every time
+while catching at most 14% of defects, and PaDiM rejects 9% to 18% of good
+pcb1 boards at every seed. That last one is the only false-rejection excess
+here that sampling noise does not explain; it fits the mild pcb1 shift in
+section 9. patch-v1 is the least stable detector (pcb1 AUROC 0.663 to 0.849),
+because its memory bank is a random subset of 512 training patches.
 
 ## 11. EfficientAD-S with short CPU training
 

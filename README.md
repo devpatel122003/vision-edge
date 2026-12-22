@@ -122,6 +122,8 @@ Source: [`benchmarks/20261222T053938Z-visa/results.jsonl`](benchmarks/20261222T0
   in 8 of 12 categories (anomalib's PatchCore in 3 more) and averages 0.889
   against 0.635 for the pixel baseline. Its recall still ranges from 22% on
   macaroni2 to 96% on pcb4, so "works on VisA" depends heavily on the part.
+  Refit with 5 seeds on candle, capsules and pcb1, its AUROC moves by at
+  most 0.06 but its recall by up to 16 points (pcb1: 58% to 74%).
 - **Alignment helps only when there is one thing to align.** Registering
   before differencing lifts the pixel baseline on the four circuit boards
   (by 0.07 to 0.26 AUROC) and on chewing gum and cashew, but lowers it where
@@ -135,7 +137,8 @@ Source: [`benchmarks/20261222T053938Z-visa/results.jsonl`](benchmarks/20261222T0
   rejected. Single pairs range from 0% to 14%, and only 3 of 84 fall outside
   what random sampling of 50 to 101 good test images would produce at a true
   5% rate. Comparing calibration and test scores directly (drift AUC 0.42 to
-  0.63) shows at most a mild shift, mainly on pcb1. So with 90 to 181
+  0.63) shows at most a mild shift, mainly on pcb1, where PaDiM rejects 9%
+  to 18% of good boards at each of 5 seeds. Otherwise, with 90 to 181
   calibration images the remaining spread is mostly sampling noise, and a line
   should judge false rejection over weeks, not over one batch of 100 parts.
 
