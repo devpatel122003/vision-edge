@@ -97,7 +97,7 @@ def main(argv=None) -> int:
     v.add_argument("--host", default="127.0.0.1")
     v.add_argument("--port", type=int, default=8000)
 
-    for name in ("quality", "calibration", "shift", "seeds", "bench", "onnx"):
+    for name in ("quality", "calibration", "shift", "seeds", "drift", "bench", "onnx"):
         q = sub.add_parser(name)
         _common(q)
         q.add_argument("--root", default="runs", help="parent folder for the run directory")
@@ -121,6 +121,10 @@ def main(argv=None) -> int:
         if name == "calibration":
             q.add_argument("--sizes", nargs="+", type=int, default=[6, 19, 40])
             q.add_argument("--draws", type=int, default=500)
+        if name == "drift":
+            q.add_argument("--visa", required=True, help="VisA root")
+            q.add_argument("--visa-categories", nargs="+", required=True)
+            q.add_argument("--bundles", help="reuse bundles from a quality --label visa run (its _bundles folder)")
         if name == "seeds":
             q.add_argument("--seeds", nargs="+", type=int, default=[7, 8, 9, 10, 11])
         if name == "shift":
@@ -214,7 +218,7 @@ def _dispatch(a) -> int:
 
         serve(a.bundle, a.weights, a.host, a.port)
         return 0
-    if a.cmd in ("quality", "calibration", "shift", "seeds", "bench", "onnx"):
+    if a.cmd in ("quality", "calibration", "shift", "seeds", "drift", "bench", "onnx"):
         from . import bench, onnx_study, studies
 
         fn = {
@@ -223,6 +227,7 @@ def _dispatch(a) -> int:
             "calibration": studies.calibration_study,
             "shift": studies.shift_study,
             "seeds": studies.seeds_study,
+            "drift": studies.drift_study,
             "bench": bench.run,
         }[a.cmd]
         out = fn(a)

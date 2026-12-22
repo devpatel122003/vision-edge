@@ -151,15 +151,45 @@ class Run:
         (self.dir / "checks.json").write_text(json.dumps(checks, indent=1))
 
     def export_mlflow(self):
+        """Log one MLflow run: scalar metadata as params, every numeric result as a metric
+        named by its row (dataset, detector and study-specific keys), and the small result
+        files as artifacts. Generated images and model bundles are not uploaded."""
         try:
             import mlflow
         except ImportError as exc:
             raise RuntimeError("MLflow export needs `pip install mlflow`; results stay in " + str(self.dir)) from exc
         rows = [json.loads(line) for line in (self.dir / "results.jsonl").read_text().splitlines()]
+        label_keys = (
+            "dataset",
+            "detector",
+            "factor",
+            "level",
+            "seed",
+            "n_cal",
+            "rule",
+            "size",
+            "bank",
+            "batch",
+            "backend",
+        )
         with mlflow.start_run(run_name=self.dir.name):
             mlflow.log_params({k: v for k, v in self.meta.items() if isinstance(v, (str, int, float, bool))})
-            for i, row in enumerate(rows):
+            metrics = {}
+            for row in rows:
+                if "skipped" in row:
+                    continue
+                prefix = "/".join(_metric_safe(row[k]) for k in label_keys if row.get(k) is not None)
                 for k, v in row.items():
-                    if isinstance(v, (int, float)) and not isinstance(v, bool):
-                        mlflow.log_metric(k, v, step=i)
-            mlflow.log_artifacts(str(self.dir))
+                    if k not in label_keys and isinstance(v, (int, float)) and not isinstance(v, bool):
+                        metrics[f"{prefix}/{k}" if prefix else k] = float(v)
+            mlflow.log_metrics(metrics)
+            for f in sorted(self.dir.glob("*.json*")):
+                mlflow.log_artifact(str(f))
+        return metrics
+
+
+def _metric_safe(v) -> str:
+    """MLflow metric names allow letters, digits, _ - . / and spaces."""
+    import re
+
+    return re.sub(r"[^A-Za-z0-9_\-. ]", "_", str(v))

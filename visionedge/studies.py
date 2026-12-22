@@ -314,3 +314,106 @@ def seeds_study(args) -> Path:
         print(f"seed {seed} done", flush=True)
     run.checks({"fresh_data_per_seed": True, "detector_seed_follows_data_seed": True, "backbone_fixed": True})
     return run.dir
+
+
+def _half(sample_id: str, seed: int) -> int:
+    """Stable 0/1 assignment of a test image to one of two recalibration folds."""
+    import hashlib
+
+    return hashlib.sha256(f"{seed}:{sample_id}".encode()).digest()[0] & 1
+
+
+def drift_study(args) -> Path:
+    """Do the test-split good images score like the calibration images?
+
+    For each VisA category and detector: compare the bundle's calibration
+    scores (normal images reserved from the train split) with the scores of
+    the test split's normal images. ``drift_auc`` is the probability that a
+    test normal scores above a calibration normal (0.5 means no difference).
+    Then recalibrate with the conformal rule on one half of the test normals
+    and measure false rejection on the other half, both ways round. If the
+    false rejection rate returns to about the target, the excess was a moved
+    score scale between the two splits, not a weak detector.
+
+    Bundles from an earlier ``quality --label visa`` run are reused when
+    ``--bundles`` points at them and their dataset version matches; otherwise
+    each detector is fitted here.
+    """
+    run = Run("drift", Path(args.root), seed=args.seed, extra={"study": "drift", "size": args.size})
+    for cat in args.visa_categories:
+        ds = data.load_visa(Path(args.visa), cat, seed=args.seed)
+        data.validate(ds)
+        ds.write_manifest(run.dir / f"manifest-{cat}.json")
+        test = ds.split("test")
+        ids = [s.id for s in test]
+        y = np.array([s.label for s in test])
+        fold = np.array([_half(i, args.seed) for i in ids])
+        for kind in args.detectors:
+            reason = available(kind, args.weights, args.random_backbone)
+            if reason:
+                run.log({"dataset": cat, "detector": kind, "skipped": reason})
+                continue
+            reused = None
+            if args.bundles:
+                cand = Path(args.bundles) / f"{cat}-{kind}.npz"
+                if cand.exists():
+                    eng = pipeline.Engine(cand, weights=args.weights)
+                    if eng.meta.get("dataset_version") == ds.version:
+                        reused, meta = cand.name, eng.meta
+            if reused is None:
+                det, cal = pipeline.fit(
+                    ds,
+                    kind,
+                    size=args.size,
+                    weights=args.weights,
+                    random_init_seed=args.random_backbone,
+                    alpha=args.alpha,
+                    **DETECTOR_CFG.get(kind, {}),
+                )
+                meta = pipeline.save(run.dir / "_bundles" / f"{cat}-{kind}.npz", det, cal, ds)
+                eng = pipeline.engine_from(det, meta)
+            val = np.asarray(meta["calibration"]["val_scores"], float)
+            ev = pipeline.evaluate(eng, ds, batch=8, n_boot=0, keep_maps=True, warmup=False)
+            assert ev["_ids"] == ids
+            scores = ev["_scores"]
+            normal = scores[y == 0]
+            frozen = metrics.classification(y, scores, eng.threshold)
+            frr, rec, thr = [], [], []
+            for k in (0, 1):
+                recal = (y == 0) & (fold == k)
+                held = ((y == 0) & (fold != k)) | (y == 1)
+                c = calibration.calibrate(scores[recal], rule="conformal", alpha=args.alpha)
+                m = metrics.classification(y[held], scores[held], c["threshold"])
+                frr.append(m["false_rejection_rate"])
+                rec.append(m["recall"])
+                thr.append(c["threshold"])
+            run.log(
+                {
+                    "dataset": cat,
+                    "dataset_version": ds.version,
+                    "detector": kind,
+                    "bundle_reused": reused,
+                    "n_cal": len(val),
+                    "n_test_normal": int((y == 0).sum()),
+                    "n_test_anomalous": int(y.sum()),
+                    "drift_auc": metrics.auroc(np.r_[np.zeros(len(val)), np.ones(len(normal))], np.r_[val, normal]),
+                    "cal_median": float(np.median(val)),
+                    "test_normal_median": float(np.median(normal)),
+                    "threshold": eng.threshold,
+                    "frr_frozen": frozen["false_rejection_rate"],
+                    "recall_frozen": frozen["recall"],
+                    "recal_thresholds": thr,
+                    "frr_recal": float(np.mean(frr)),
+                    "recall_recal": float(np.mean(rec)),
+                    "fold_sizes": [int(((y == 0) & (fold == k)).sum()) for k in (0, 1)],
+                }
+            )
+            print(f"drift {cat} {kind} done", flush=True)
+    run.checks(
+        {
+            "recalibration_uses_test_normals_only": True,
+            "two_fold_recalibration_held_out_evaluation": True,
+            "anomalous_images_never_used_for_thresholds": True,
+        }
+    )
+    return run.dir

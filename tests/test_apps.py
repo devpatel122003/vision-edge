@@ -239,3 +239,112 @@ def test_seeds_study_refits_per_seed(in_tmp):
     assert [r["seed"] for r in rows] == [3, 4]
     assert rows[0]["dataset_version"] != rows[1]["dataset_version"]
     assert "2 seeds (3, 4)" in report.seeds_block(out)
+
+
+def _visa_fixture(root, shift_test_normals: float):
+    """A VisA-format folder built from synthetic v2 images; test normals optionally brightened."""
+    import csv
+
+    import cv2
+    import numpy as np
+
+    from visionedge import synthetic
+
+    src = synthetic.generate_v2(root.parent / "v2src", seed=5, n_train=40, n_test_good=16, n_test_scratch=8)
+    rows = []
+    for split, label, folder in (
+        ("train", "normal", "train/good"),
+        ("test", "normal", "test/good"),
+        ("test", "anomaly", "test/scratch"),
+    ):
+        for p in sorted((src / folder).glob("*.png")):
+            rel = f"part/Data/Images/{'Normal' if label == 'normal' else 'Anomaly'}/{split}-{p.stem}.png"
+            img = cv2.imread(str(p))
+            if split == "test" and label == "normal":
+                img = np.clip(img.astype(float) + shift_test_normals, 0, 255).astype(np.uint8)
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            cv2.imwrite(str(root / rel), img)
+            rows.append({"object": "part", "split": split, "label": label, "image": rel, "mask": ""})
+    (root / "split_csv").mkdir(parents=True)
+    with (root / "split_csv/1cls.csv").open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["object", "split", "label", "image", "mask"])
+        w.writeheader()
+        w.writerows(rows)
+    return root
+
+
+def test_drift_study_detects_and_recalibrates(in_tmp):
+    from visionedge import report, studies
+
+    root = _visa_fixture(in_tmp / "visa", shift_test_normals=25)
+    args = types.SimpleNamespace(
+        root=str(in_tmp / "runs"),
+        seed=0,
+        size=64,
+        visa=str(root),
+        visa_categories=["part"],
+        detectors=["pixel"],
+        bundles=None,
+        weights=None,
+        random_backbone=None,
+        alpha=0.05,
+    )
+    out = studies.drift_study(args)
+    (r,) = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert r["drift_auc"] > 0.9 and r["frr_frozen"] > 0.5
+    assert r["frr_recal"] < r["frr_frozen"]
+    assert sum(r["fold_sizes"]) == r["n_test_normal"] == 16
+    assert "Drift AUC" in report.drift_block(out)
+
+
+def test_drift_study_reuses_matching_bundles(in_tmp):
+    from visionedge import studies
+
+    root = _visa_fixture(in_tmp / "visa", shift_test_normals=0)
+    common = dict(seed=0, size=64, detectors=["pixel"], weights=None, random_backbone=None, alpha=0.05)
+    q = studies.quality(
+        types.SimpleNamespace(
+            root=str(in_tmp / "runs"),
+            workdir=None,
+            synthetic=[],
+            mvtec=None,
+            mvtec_categories=[],
+            visa=str(root),
+            visa_categories=["part"],
+            n_boot=0,
+            conformal_v1=False,
+            label="visa",
+            **common,
+        )
+    )
+    d = studies.drift_study(
+        types.SimpleNamespace(
+            root=str(in_tmp / "runs"), visa=str(root), visa_categories=["part"], bundles=str(q / "_bundles"), **common
+        )
+    )
+    (r,) = [json.loads(line) for line in (d / "results.jsonl").read_text().splitlines()]
+    assert r["bundle_reused"] == "part-pixel.npz"
+    assert not (d / "_bundles").exists()
+
+
+def test_mlflow_export_round_trip(in_tmp, monkeypatch):
+    mlflow = pytest.importorskip("mlflow")
+    from visionedge import studies
+    from visionedge.experiments import Run
+
+    monkeypatch.setenv("MLFLOW_DISABLE_AGENT_HINT", "1")
+    monkeypatch.setenv("MLFLOW_ALLOW_FILE_STORE", "true")  # a local folder store is enough for this check
+    mlflow.set_tracking_uri((in_tmp / "mlruns").as_uri())
+    args = types.SimpleNamespace(
+        root=str(in_tmp / "runs"), seeds=[3, 4], size=64, detectors=["pixel"], weights=None, random_backbone=None
+    )
+    out = studies.seeds_study(args)
+    run = Run.__new__(Run)
+    run.dir, run.meta = out, json.loads((out / "meta.json").read_text())
+    logged = run.export_mlflow()
+    (r,) = mlflow.search_runs(search_all_experiments=True, output_format="list")
+    assert r.data.params["study"] == "seeds" and r.data.params["revision"] == run.meta["revision"]
+    assert {"pixel/3/image_auroc", "pixel/4/image_auroc"} <= set(r.data.metrics)
+    assert r.data.metrics == pytest.approx(logged)
+    names = {a.path for a in mlflow.MlflowClient().list_artifacts(r.info.run_id)}
+    assert names == {"checks.json", "meta.json", "results.jsonl"}

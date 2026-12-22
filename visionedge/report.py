@@ -205,6 +205,44 @@ def shift_block(run: Path) -> str:
     )
 
 
+def drift_block(run: Path) -> str:
+    rs = [r for r in rows(run) if "skipped" not in r]
+    body = [
+        [
+            r["dataset"],
+            r["detector"],
+            f3(r["drift_auc"]),
+            f"{r['cal_median']:.4g} → {r['test_normal_median']:.4g}",
+            pct(r["frr_frozen"]),
+            pct(r["frr_recal"]),
+            pct(r["recall_frozen"]),
+            pct(r["recall_recal"]),
+        ]
+        for r in rs
+    ]
+    n = rs[0]
+    return (
+        table(
+            [
+                "data",
+                "detector",
+                "drift AUC",
+                "median score: calibration → test normal",
+                "false rejection: frozen",
+                "false rejection: recalibrated",
+                "recall: frozen",
+                "recall: recalibrated",
+            ],
+            body,
+        )
+        + "\n\nDrift AUC: probability that a test-split normal image scores above a calibration normal image "
+        "(0.5 = same distribution). Recalibrated: conformal 5% threshold fitted on half of the test normals "
+        f"(split by a hash of the file name, about {n['fold_sizes'][0]} images) and evaluated on the other half "
+        "and all anomalous images, then the halves swapped and the two results averaged. The model is unchanged.\n\n"
+        + run_line(run)
+    )
+
+
 def seeds_block(run: Path) -> str:
     rs = [r for r in rows(run) if "skipped" not in r]
     seeds = sorted({r["seed"] for r in rs})
@@ -459,6 +497,7 @@ def blocks(bench: Path) -> dict[str, str]:
         ("calibration", "calibration", calibration_block),
         ("shift", "shift", shift_block),
         ("seeds", "seeds", seeds_block),
+        ("drift", "drift", drift_block),
         ("bench", "bench-full", bench_block),
         ("onnx", "onnx", onnx_block),
     ):
