@@ -57,6 +57,27 @@ jobs:
         timeout-minutes: 5
         run: python -m visionedge bench --profile smoke --random-backbone 0 --root "$RUNNER_TEMP/runs" --threads 2
 
+  docker:
+    # Builds the API image and checks that it serves a bundle made inside the container.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build -t visionedge:ci .
+      - name: Serve a bundle and check health
+        run: |
+          mkdir -m 777 work
+          docker run --rm -v "$PWD/work:/work" -w /work --entrypoint python visionedge:ci /app/inspect_cpu.py
+          docker run -d --name api -p 8000:8000 -v "$PWD/work/artifacts:/models:ro" visionedge:ci \
+            serve --bundle /models/pixel.npz --host 0.0.0.0
+          for i in $(seq 1 30); do curl -fsS localhost:8000/health && break; sleep 1; done
+          curl -fsS -F "files=@$(ls work/synthetic/test/scratch/*.png | head -1)" localhost:8000/v1/score > score.json
+          python3 -c "import json; r = json.load(open('score.json')); assert r['results'][0]['anomalous'] is True, r"
+          docker rm -f api
+
   full:
     # Opt-in only (Actions tab > tests > Run workflow > profile: full). Downloads public weights.
     if: github.event_name == 'workflow_dispatch' && inputs.profile == 'full'
