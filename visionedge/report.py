@@ -233,6 +233,67 @@ def shift_block(run: Path) -> str:
     )
 
 
+def visa_summary_table(rs: list[dict], runs: list[Path]) -> str:
+    """One row per VisA category: the pixel baselines, PatchCore, and the best detector by image AUROC."""
+    rs = [r for r in rs if "skipped" not in r]
+    cats = list(dict.fromkeys(r["dataset"] for r in rs))
+    get = {(r["dataset"], r["detector"]): r for r in rs}
+    body, cols = [], {"pixel": [], "pixel-aligned": [], "patchcore": [], "recall": [], "frr": []}
+    for cat in cats:
+        pix, ali, pc = get.get((cat, "pixel")), get.get((cat, "pixel-aligned")), get.get((cat, "patchcore"))
+        best = max((r for r in rs if r["dataset"] == cat), key=lambda r: r["image_auroc"])
+        body.append(
+            [
+                cat,
+                f3(pix["image_auroc"]) if pix else "n/a",
+                f3(ali["image_auroc"]) if ali else "n/a",
+                f3(pc["image_auroc"]) if pc else "n/a",
+                pct(pc["recall"]) if pc else "n/a",
+                pct(pc["false_rejection_rate"]) if pc else "n/a",
+                f"{best['detector']} ({f3(best['image_auroc'])})",
+            ]
+        )
+        for key, r, field in (
+            ("pixel", pix, "image_auroc"),
+            ("pixel-aligned", ali, "image_auroc"),
+            ("patchcore", pc, "image_auroc"),
+            ("recall", pc, "recall"),
+            ("frr", pc, "false_rejection_rate"),
+        ):
+            if r:
+                cols[key].append(r[field])
+    if len(cats) > 1:
+        m = {k: float(np.mean(v)) for k, v in cols.items()}
+        body.append(
+            [
+                f"**mean of {len(cats)}**",
+                f3(m["pixel"]),
+                f3(m["pixel-aligned"]),
+                f3(m["patchcore"]),
+                pct(m["recall"]),
+                pct(m["frr"]),
+                "",
+            ]
+        )
+    return (
+        table(
+            [
+                "category",
+                "pixel AUROC",
+                "pixel-aligned AUROC",
+                "PatchCore AUROC",
+                "PatchCore recall",
+                "PatchCore false rejection",
+                "best image AUROC",
+            ],
+            body,
+        )
+        + "\n\nRecall and false rejection at the conformal 5% threshold. Every detector, with confidence "
+        "intervals: [BENCHMARKS.md section 7](BENCHMARKS.md#7-real-images-visa).\n\n"
+        + "\n\n".join(run_line(run) for run in runs)
+    )
+
+
 def drift_block(run: Path) -> str:
     return drift_table(rows(run), [run])
 
@@ -579,7 +640,11 @@ def blocks(bench: Path) -> dict[str, str]:
         run = latest(bench, study)
         out[name] = fn(run) if run else f"Pending: no `{study}` run under benchmarks/ yet."
     # Real-data studies may be split over several runs (one per group of categories).
-    for name, study, fn in (("visa", "visa", quality_table), ("drift", "drift", drift_table)):
+    for name, study, fn in (
+        ("visa", "visa", quality_table),
+        ("visasummary", "visa", visa_summary_table),
+        ("drift", "drift", drift_table),
+    ):
         text = merged_block(bench, study, fn)
         out[name] = text or f"Pending: no `{study}` run under benchmarks/ yet."
     out["visaseeds"] = visaseeds_block(bench) or "Pending: no `visaseeds` run under benchmarks/ yet."

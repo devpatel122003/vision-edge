@@ -358,6 +358,8 @@ def test_visa_seeds_merge_with_main_run(in_tmp):
     assert len({r["dataset_version"] for r in rs}) == 2  # the calibration split follows the seed
     text = report.visaseeds_block(in_tmp / "runs")
     assert "| part | pixel | 3 |" in text and "Seeds 0, 1, 2." in text
+    summary = report.blocks(in_tmp / "runs")["visasummary"]
+    assert "| part | " in summary and "pixel (" in summary  # only pixel ran, so it is the best detector
 
 
 def test_mlflow_export_round_trip(in_tmp, monkeypatch):

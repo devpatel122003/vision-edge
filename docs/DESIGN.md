@@ -7,7 +7,7 @@ names where it is implemented and how it is checked.
 
 Find unusual regions in product images on a CPU, and measure when a learned
 detector is worth its cost compared with a simple pixel baseline. The project
-is a research prototype on synthetic data and three VisA categories; it has no production inspection
+is a research prototype on synthetic data and the 12 VisA categories; it has no production inspection
 approval.
 
 ## Data

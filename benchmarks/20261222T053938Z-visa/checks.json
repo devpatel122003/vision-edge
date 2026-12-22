@@ -1,0 +1,60 @@
+{
+ "datasets": [
+  {
+   "dataset": "macaroni1",
+   "version": "a519599e5d7ec8ae",
+   "train": 720,
+   "val": 180,
+   "test_normal": 100,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "macaroni2",
+   "version": "756e13d282bdc832",
+   "train": 720,
+   "val": 180,
+   "test_normal": 100,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "chewinggum",
+   "version": "42082505ca416da9",
+   "train": 362,
+   "val": 91,
+   "test_normal": 50,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "fryum",
+   "version": "b10597fffc2b3d81",
+   "train": 360,
+   "val": 90,
+   "test_normal": 50,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "pipe_fryum",
+   "version": "5550a221da0b070d",
+   "train": 360,
+   "val": 90,
+   "test_normal": 50,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  }
+ ],
+ "skipped": []
+}

@@ -53,13 +53,31 @@ to the one in the spot-diff repository):
 ```bash
 mkdir -p /data/VisA && tar -xf VisA_20220922.tar -C /data/VisA
 python -m visionedge quality --weights resnet18-f37072fd.pth --synthetic --visa /data/VisA \
-    --visa-categories candle capsules pcb1 --size 224 --label visa --root runs
+    --visa-categories candle capsules cashew chewinggum fryum macaroni1 macaroni2 pcb1 pcb2 pcb3 pcb4 pipe_fryum \
+    --size 224 --label visa --root runs
 ```
 
-**Status: run on candle, capsules and pcb1** (see
-[BENCHMARKS.md section 7](../BENCHMARKS.md#7-real-images-visa-candle-capsules-pcb1)).
-Split sizes from `1cls.csv`: candle 900 train / 100 normal and 100 anomalous
-test; capsules 542 / 60 / 100; pcb1 904 / 100 / 100. Only metrics, manifests
+**Status: run on all 12 categories** (see
+[BENCHMARKS.md section 7](../BENCHMARKS.md#7-real-images-visa)). Split sizes
+from `1cls.csv` (train / normal test / anomalous test; 20% of train is then
+held out for calibration):
+
+| category | train | normal test | anomalous test |
+|---|---|---|---|
+| candle | 900 | 100 | 100 |
+| capsules | 542 | 60 | 100 |
+| cashew | 450 | 50 | 100 |
+| chewinggum | 453 | 50 | 100 |
+| fryum | 450 | 50 | 100 |
+| macaroni1 | 900 | 100 | 100 |
+| macaroni2 | 900 | 100 | 100 |
+| pcb1 | 904 | 100 | 100 |
+| pcb2 | 901 | 100 | 100 |
+| pcb3 | 905 | 101 | 100 |
+| pcb4 | 904 | 101 | 100 |
+| pipe_fryum | 450 | 50 | 100 |
+
+Only metrics, manifests
 (file names and hashes) and run metadata are committed; no VisA image is.
 Attribution: VisA, Amazon, CC BY 4.0.
 

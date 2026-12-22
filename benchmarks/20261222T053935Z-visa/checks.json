@@ -1,0 +1,49 @@
+{
+ "datasets": [
+  {
+   "dataset": "pcb2",
+   "version": "68b0f40371099a3c",
+   "train": 721,
+   "val": 180,
+   "test_normal": 100,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "pcb3",
+   "version": "f7a796fbd90c57fd",
+   "train": 724,
+   "val": 181,
+   "test_normal": 101,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "pcb4",
+   "version": "1f33e1522f493e41",
+   "train": 723,
+   "val": 181,
+   "test_normal": 101,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "cashew",
+   "version": "68b7615614d7d1e5",
+   "train": 360,
+   "val": 90,
+   "test_normal": 50,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  }
+ ],
+ "skipped": []
+}

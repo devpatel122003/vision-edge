@@ -1,0 +1,5 @@
+{
+ "recalibration_uses_test_normals_only": true,
+ "two_fold_recalibration_held_out_evaluation": true,
+ "anomalous_images_never_used_for_thresholds": true
+}
