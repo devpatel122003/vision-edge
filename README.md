@@ -96,6 +96,7 @@ published; its table will appear here and in
 [BENCHMARKS.md](BENCHMARKS.md#7-real-images-visa-candle-capsules-pcb1).
 
 <!-- BEGIN GENERATED: visa -->
+Pending: no `visa` run under benchmarks/ yet.
 <!-- END GENERATED: visa -->
 
 ## Viewer, API and Docker
