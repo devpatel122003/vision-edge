@@ -22,6 +22,7 @@ DETECTOR_CFG = {
     "patchcore-ref": {"budget": 1024},
     "padim": {"dims": 100},
     "autoencoder": {"epochs": 40},
+    "efficientad": {"steps": 1000},  # 1.4% of the paper's 70,000; a CPU step takes seconds
 }
 
 
