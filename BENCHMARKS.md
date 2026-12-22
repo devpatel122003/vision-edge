@@ -68,7 +68,7 @@ resamples of test images, stratified by label.
 | synthetic-v2 | padim | 1.000 [1.000, 1.000] | 0.994 | 40/2/38/0 | 100.0% | 5.0% | conformal (n=20) |
 | synthetic-v2 | autoencoder | 0.638 [0.513, 0.763] | 0.926 | 10/0/40/30 | 25.0% | 0.0% | conformal (n=20) |
 
-Source: [`benchmarks/20261222T021134Z-quality/results.jsonl`](benchmarks/20261222T021134Z-quality/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+Source: [`../benchmarks/20261222T021134Z-quality/results.jsonl`](../benchmarks/20261222T021134Z-quality/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: quality -->
 
 Notes on fairness. All backbone detectors use the same torchvision ResNet-18
@@ -122,7 +122,7 @@ fixed 40 epochs and is the only detector without pretrained features.
 
 500 random calibration subsets per row drawn from a pool of 40 normal images disjoint from training; every threshold is applied to the same 40 normal and 40 scratched test images. Ranges are the 5th to 95th percentile over draws.
 
-Source: [`benchmarks/20261222T021223Z-calibration/results.jsonl`](benchmarks/20261222T021223Z-calibration/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+Source: [`../benchmarks/20261222T021223Z-calibration/results.jsonl`](../benchmarks/20261222T021223Z-calibration/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: calibration -->
 
 ![Calibration study](docs/images/calibration.png)
@@ -201,7 +201,7 @@ Each cell: image AUROC / false rejection / recall at the frozen threshold. 40 no
 | contrast=60 | 0.761 / 5.0% / 25.0% → 0.0% / 17.5% | 0.818 / 2.5% / 62.5% → 2.5% / 62.5% | 1.000 / 5.0% / 100.0% → 10.0% / 100.0% | 1.000 / 2.5% / 100.0% → 5.0% / 100.0% | 1.000 / 2.5% / 100.0% → 7.5% / 100.0% | 1.000 / 10.0% / 100.0% → 2.5% / 100.0% | 0.617 / 0.0% / 12.5% → 15.0% / 40.0% |
 | contrast=120 | 0.809 / 5.0% / 62.5% → 0.0% / 60.0% | 0.948 / 2.5% / 55.0% → 7.5% / 57.5% | 1.000 / 0.0% / 100.0% → 2.5% / 100.0% | 1.000 / 0.0% / 100.0% → 5.0% / 100.0% | 1.000 / 2.5% / 100.0% → 7.5% / 100.0% | 1.000 / 5.0% / 100.0% → 5.0% / 100.0% | 0.940 / 0.0% / 67.5% → 0.0% / 72.5% |
 
-Source: [`benchmarks/20261222T032951Z-shift/results.jsonl`](benchmarks/20261222T032951Z-shift/results.jsonl) · revision `c8c9755f6f` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+Source: [`../benchmarks/20261222T032951Z-shift/results.jsonl`](../benchmarks/20261222T032951Z-shift/results.jsonl) · revision `c8c9755f6f` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: shift -->
 
 ## 5. Latency, throughput and memory
@@ -258,7 +258,7 @@ listed side by side under the table.
 
 Latency is per batch. p95 needs at least 20 samples, p99 at least 100. no failed runs.
 
-Source: [`benchmarks/20261222T025702Z-bench-full/results.jsonl`](benchmarks/20261222T025702Z-bench-full/results.jsonl) · revision `3d4b028db4` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+Source: [`../benchmarks/20261222T025702Z-bench-full/results.jsonl`](../benchmarks/20261222T025702Z-bench-full/results.jsonl) · revision `3d4b028db4` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: bench -->
 
 ![Quality and latency versus memory bank size](docs/images/bank.png)
@@ -290,7 +290,7 @@ backends is in section 5.
 
 PyTorch versus ONNX Runtime (opset 17) on the same images and memory bank. No timing comparison.
 
-Source: [`benchmarks/20261222T023619Z-onnx/results.jsonl`](benchmarks/20261222T023619Z-onnx/results.jsonl) · revision `369ddf6099` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+Source: [`../benchmarks/20261222T023619Z-onnx/results.jsonl`](../benchmarks/20261222T023619Z-onnx/results.jsonl) · revision `369ddf6099` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: onnx -->
 
 ## 7. Real images: VisA candle, capsules, pcb1
@@ -307,6 +307,7 @@ VisA is by Amazon, released under CC BY 4.0
 committed.
 
 <!-- BEGIN GENERATED: visa -->
+Pending: no `visa` run under benchmarks/ yet.
 <!-- END GENERATED: visa -->
 
 ## 8. Run-to-run spread on synthetic v2
@@ -315,6 +316,19 @@ Single-seed numbers above can flatter or punish a detector. Here each seed
 draws a new synthetic-v2 set and refits every detector with that seed.
 
 <!-- BEGIN GENERATED: seeds -->
+| detector | image AUROC: mean ± sd (min to max) | recall | false rejection |
+|---|---|---|---|
+| pixel | 0.698 ± 0.054 (0.644 to 0.785) | 23.0% ± 11.8% (5.0% to 37.5%) | 3.0% ± 3.3% (0.0% to 7.5%) |
+| pixel-aligned | 0.812 ± 0.048 (0.766 to 0.874) | 51.0% ± 8.0% (42.5% to 62.5%) | 4.0% ± 4.2% (0.0% to 10.0%) |
+| patch-v1 | 0.993 ± 0.011 (0.974 to 1.000) | 98.5% ± 2.2% (95.0% to 100.0%) | 8.5% ± 8.6% (0.0% to 22.5%) |
+| patchcore | 1.000 ± 0.000 (1.000 to 1.000) | 100.0% ± 0.0% (100.0% to 100.0%) | 3.5% ± 3.4% (0.0% to 7.5%) |
+| patchcore-ref | 1.000 ± 0.000 (0.999 to 1.000) | 100.0% ± 0.0% (100.0% to 100.0%) | 3.0% ± 3.3% (0.0% to 7.5%) |
+| padim | 1.000 ± 0.000 (1.000 to 1.000) | 100.0% ± 0.0% (100.0% to 100.0%) | 5.0% ± 4.7% (0.0% to 12.5%) |
+| autoencoder | 0.693 ± 0.046 (0.639 to 0.749) | 28.5% ± 9.9% (20.0% to 45.0%) | 2.5% ± 3.1% (0.0% to 7.5%) |
+
+5 seeds (7, 8, 9, 10, 11); each draws a new synthetic-v2 set (40 normal and 40 scratched test images) and refits every detector with that seed. Same pretrained backbone throughout.
+
+Source: [`../benchmarks/20261222T034742Z-seeds/results.jsonl`](../benchmarks/20261222T034742Z-seeds/results.jsonl) · revision `6e29200c17` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: seeds -->
 
 ## Pending
