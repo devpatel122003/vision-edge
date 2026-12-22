@@ -348,3 +348,25 @@ def test_mlflow_export_round_trip(in_tmp, monkeypatch):
     assert r.data.metrics == pytest.approx(logged)
     names = {a.path for a in mlflow.MlflowClient().list_artifacts(r.info.run_id)}
     assert names == {"checks.json", "meta.json", "results.jsonl"}
+
+
+def test_visa_table_merges_runs_and_cites_each(in_tmp):
+    from visionedge import report
+
+    src = sorted((ROOT / "benchmarks").glob("*-visa"))[0]
+    row = json.loads((src / "results.jsonl").read_text().splitlines()[0])
+    bench = in_tmp / "benchmarks"
+    for name, cats in (("20260101T000000Z-visa", ["candle", "pcb1"]), ("20260102T000000Z-visa", ["pcb1", "cashew"])):
+        d = bench / name
+        d.mkdir(parents=True)
+        shutil.copy(src / "meta.json", d / "meta.json")
+        lines = [
+            json.dumps({**row, "dataset": c, "detector": "pixel", "image_auroc": 0.5 + i / 10})
+            for i, c in enumerate(cats)
+        ]
+        (d / "results.jsonl").write_text("\n".join(lines))
+    text = report.blocks(bench)["visa"]
+    data_rows = [line for line in text.splitlines() if line.startswith("| ") and "| pixel |" in line]
+    assert [r.split(" | ")[0] for r in data_rows] == ["| candle", "| pcb1", "| cashew"]
+    assert "| pcb1 | pixel | 0.500" in text  # the later run wins for pcb1
+    assert text.count("Source:") == 2

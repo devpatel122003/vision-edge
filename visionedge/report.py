@@ -68,9 +68,37 @@ def table(header: list[str], body: list[list[str]]) -> str:
     return "\n".join(out)
 
 
+def all_runs(bench: Path, study: str) -> list[Path]:
+    return sorted(p for p in bench.glob(f"*-{study}") if (p / "results.jsonl").exists())
+
+
+def merged_rows(runs: list[Path]) -> tuple[list[dict], list[Path]]:
+    """Latest row per (dataset, detector) across runs, and the runs that contributed one."""
+    best: dict[tuple, tuple[dict, Path]] = {}
+    for run in runs:  # sorted oldest first, so later runs win
+        for r in rows(run):
+            best[(r.get("dataset"), r["detector"])] = (r, run)
+    order = list(dict.fromkeys(r.get("dataset") for r, _ in best.values()))
+    out = sorted(best.values(), key=lambda x: (order.index(x[0].get("dataset")), ORDER.index(x[0]["detector"])))
+    used = sorted({run for _, run in out})
+    return [r for r, _ in out], used
+
+
+def merged_block(bench: Path, study: str, fn) -> str | None:
+    runs = all_runs(bench, study)
+    if not runs:
+        return None
+    rs, used = merged_rows(runs)
+    return fn(rs, used)
+
+
 def quality_block(run: Path) -> str:
+    return quality_table(rows(run), [run])
+
+
+def quality_table(rs: list[dict], runs: list[Path]) -> str:
     body, skipped = [], []
-    for r in rows(run):
+    for r in rs:
         if "skipped" in r:
             skipped.append(f"{r['dataset']}/{r['detector']}: {r['skipped']}")
             continue
@@ -101,7 +129,7 @@ def quality_block(run: Path) -> str:
     )
     if skipped:
         text += "\n\nSkipped: " + "; ".join(skipped)
-    return text + "\n\n" + run_line(run)
+    return text + "\n\n" + "\n\n".join(run_line(run) for run in runs)
 
 
 def headline_block(run: Path) -> str:
@@ -206,7 +234,11 @@ def shift_block(run: Path) -> str:
 
 
 def drift_block(run: Path) -> str:
-    rs = [r for r in rows(run) if "skipped" not in r]
+    return drift_table(rows(run), [run])
+
+
+def drift_table(rs: list[dict], runs: list[Path]) -> str:
+    rs = [r for r in rs if "skipped" not in r]
     body = [
         [
             r["dataset"],
@@ -239,7 +271,7 @@ def drift_block(run: Path) -> str:
         "(0.5 = same distribution). Recalibrated: conformal 5% threshold fitted on half of the test normals "
         f"(split by a hash of the file name, about {n['fold_sizes'][0]} images) and evaluated on the other half "
         "and all anomalous images, then the halves swapped and the two results averaged. The model is unchanged.\n\n"
-        + run_line(run)
+        + "\n\n".join(run_line(run) for run in runs)
     )
 
 
@@ -492,17 +524,19 @@ def blocks(bench: Path) -> dict[str, str]:
     out = {"legacy": legacy_block()}
     for name, study, fn in (
         ("quality", "quality", quality_block),
-        ("visa", "visa", quality_block),
         ("headline", "quality", headline_block),
         ("calibration", "calibration", calibration_block),
         ("shift", "shift", shift_block),
         ("seeds", "seeds", seeds_block),
-        ("drift", "drift", drift_block),
         ("bench", "bench-full", bench_block),
         ("onnx", "onnx", onnx_block),
     ):
         run = latest(bench, study)
         out[name] = fn(run) if run else f"Pending: no `{study}` run under benchmarks/ yet."
+    # Real-data studies may be split over several runs (one per group of categories).
+    for name, study, fn in (("visa", "visa", quality_table), ("drift", "drift", drift_table)):
+        text = merged_block(bench, study, fn)
+        out[name] = text or f"Pending: no `{study}` run under benchmarks/ yet."
     return out
 
 
