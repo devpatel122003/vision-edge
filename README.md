@@ -132,10 +132,14 @@ Source: [`benchmarks/20261222T032944Z-visa/results.jsonl`](benchmarks/20261222T0
   (0.803) but flags 3 of 100 defective images at its threshold. Feature
   detectors localise defects well (pixel AUROC 0.90 to 0.99) even where their
   image-level decision is weak.
-- **Thresholds drift on real data too.** On pcb1 every detector rejects 7% to
-  14% of good boards against a 5% target, despite 181 calibration images.
-  That points to VisA's pcb1 test images differing slightly from its training
-  images, the same kind of drift the synthetic shift study isolates.
+- **Thresholds drift on real data too, and fixing it is a trade-off.** On
+  pcb1 every detector rejects 7% to 14% of good boards against a 5% target,
+  despite 181 calibration images. A follow-up measurement confirms a mild
+  shift: pcb1's test good images score slightly higher than its calibration
+  images (drift AUC up to 0.62, against about 0.5 on candle). Recalibrating on
+  test-split good images brings false rejection to 3% to 5% but lowers recall
+  (PatchCore from 74% to 50%), partly because a threshold set from about 50
+  images is conservative.
 
 ## What this means in practice
 

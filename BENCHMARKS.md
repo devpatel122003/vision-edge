@@ -356,6 +356,24 @@ draws a new synthetic-v2 set and refits every detector with that seed.
 Source: [`benchmarks/20261222T034742Z-seeds/results.jsonl`](benchmarks/20261222T034742Z-seeds/results.jsonl) · revision `54f573e67e` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: seeds -->
 
+## 9. Do VisA's test images drift from its calibration images?
+
+Several detectors rejected more than 5% of good pcb1 boards (section 7)
+although their thresholds were calibrated on 181 good images. This study
+measures why, with the same fitted models. It compares calibration scores
+with test-split good scores, then recalibrates on half of the test good
+images and checks false rejection on the other half.
+
+<!-- BEGIN GENERATED: drift -->
+<!-- END GENERATED: drift -->
+
+Reading: on candle the two score distributions match (drift AUC 0.47 to
+0.54). On pcb1, test good images score slightly higher for most detectors
+(up to 0.62), and recalibrating brings false rejection to 3% to 5%, but at a
+cost in recall. Part of that recall loss is not drift: a conformal threshold
+from about 50 images sits near their maximum, and candle loses recall the
+same way without any drift.
+
 ## Pending
 
 | Item | Status | Next action |
