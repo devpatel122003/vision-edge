@@ -133,7 +133,7 @@ Source: [`benchmarks/20261222T032944Z-visa/results.jsonl`](benchmarks/20261222T0
   detectors localise defects well (pixel AUROC 0.90 to 0.99) even where their
   image-level decision is weak.
 - **Thresholds drift on real data too, and fixing it is a trade-off.** On
-  pcb1 every detector rejects 7% to 14% of good boards against a 5% target,
+  pcb1 the detectors reject 6% to 14% of good boards against a 5% target,
   despite 181 calibration images. A follow-up measurement confirms a mild
   shift: pcb1's test good images score slightly higher than its calibration
   images (drift AUC up to 0.62, against about 0.5 on candle). Recalibrating on
