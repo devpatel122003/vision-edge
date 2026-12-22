@@ -93,7 +93,31 @@ at least 19 images for a 5% target.
 VisA categories (real photographs at 224 px, conformal 5% threshold):
 
 <!-- BEGIN GENERATED: visa -->
-Pending: no `visa` run under benchmarks/ yet.
+| data | detector | image AUROC [95% CI] | pixel AUROC | TP/FP/TN/FN | recall | false rejection | threshold rule |
+|---|---|---|---|---|---|---|---|
+| candle | pixel | 0.761 [0.698, 0.827] | 0.774 | 32/5/95/68 | 32.0% | 5.0% | conformal (n=180) |
+| candle | pixel-aligned | 0.698 [0.624, 0.770] | 0.822 | 27/2/98/73 | 27.0% | 2.0% | conformal (n=180) |
+| candle | patch-v1 | 0.833 [0.781, 0.886] | 0.953 | 32/6/94/68 | 32.0% | 6.0% | conformal (n=180) |
+| candle | patchcore | 0.933 [0.895, 0.965] | 0.962 | 79/6/94/21 | 79.0% | 6.0% | conformal (n=180) |
+| candle | patchcore-ref | 0.911 [0.870, 0.953] | 0.958 | 67/4/96/33 | 67.0% | 4.0% | conformal (n=180) |
+| candle | padim | 0.860 [0.809, 0.911] | 0.973 | 32/5/95/68 | 32.0% | 5.0% | conformal (n=180) |
+| candle | autoencoder | 0.678 [0.601, 0.757] | 0.820 | 19/4/96/81 | 19.0% | 4.0% | conformal (n=180) |
+| capsules | pixel | 0.476 [0.388, 0.560] | 0.837 | 8/5/55/92 | 8.0% | 8.3% | conformal (n=108) |
+| capsules | pixel-aligned | 0.450 [0.361, 0.540] | 0.666 | 8/5/55/92 | 8.0% | 8.3% | conformal (n=108) |
+| capsules | patch-v1 | 0.607 [0.520, 0.696] | 0.931 | 9/2/58/91 | 9.0% | 3.3% | conformal (n=108) |
+| capsules | patchcore | 0.769 [0.699, 0.839] | 0.935 | 40/2/58/60 | 40.0% | 3.3% | conformal (n=108) |
+| capsules | patchcore-ref | 0.716 [0.639, 0.793] | 0.933 | 22/2/58/78 | 22.0% | 3.3% | conformal (n=108) |
+| capsules | padim | 0.568 [0.481, 0.656] | 0.902 | 11/2/58/89 | 11.0% | 3.3% | conformal (n=108) |
+| capsules | autoencoder | 0.803 [0.728, 0.869] | 0.891 | 3/0/60/97 | 3.0% | 0.0% | conformal (n=108) |
+| pcb1 | pixel | 0.761 [0.693, 0.826] | 0.901 | 16/8/92/84 | 16.0% | 8.0% | conformal (n=181) |
+| pcb1 | pixel-aligned | 0.830 [0.773, 0.883] | 0.859 | 29/8/92/71 | 29.0% | 8.0% | conformal (n=181) |
+| pcb1 | patch-v1 | 0.842 [0.785, 0.895] | 0.971 | 44/8/92/56 | 44.0% | 8.0% | conformal (n=181) |
+| pcb1 | patchcore | 0.895 [0.851, 0.938] | 0.983 | 74/9/91/26 | 74.0% | 9.0% | conformal (n=181) |
+| pcb1 | patchcore-ref | 0.888 [0.839, 0.930] | 0.981 | 55/7/93/45 | 55.0% | 7.0% | conformal (n=181) |
+| pcb1 | padim | 0.888 [0.839, 0.930] | 0.988 | 66/14/86/34 | 66.0% | 14.0% | conformal (n=181) |
+| pcb1 | autoencoder | 0.424 [0.346, 0.501] | 0.637 | 4/6/94/96 | 4.0% | 6.0% | conformal (n=181) |
+
+Source: [`benchmarks/20261222T032944Z-visa/results.jsonl`](benchmarks/20261222T032944Z-visa/results.jsonl) · revision `3a9c881b62` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: visa -->
 
 - **PatchCore is the most dependable choice**: best image AUROC on candle
