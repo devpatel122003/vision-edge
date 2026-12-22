@@ -1,17 +1,38 @@
 # VisionEdge
 
-**Visual anomaly detection on a CPU, measured honestly: when does a learned
-detector beat a simple pixel baseline, and why do good parts start getting
-rejected after a small camera change?**
+**Visual anomaly detection on a CPU, with every threshold fixed before
+testing: when does a learned detector beat a simple pixel baseline, and why
+do good parts start getting rejected after a small camera change?**
 
 VisionEdge compares eight anomaly detectors, from a mean-image pixel
 difference to PatchCore and PaDiM on ResNet-18 features, on synthetic parts
 where one nuisance factor (position, rotation, lighting, background, defect
 contrast) can be turned up at a time, and on all 12 categories of the real
-VisA dataset (EfficientAD, which needs long training, on three of them). Every decision threshold is fixed from good images only, before
-any test image is scored, and every number in this README is generated from a
+VisA dataset (EfficientAD, which needs long training, on three of them).
+Every decision threshold is fixed from good images only, before any test
+image is scored, and every number in this README is generated from a
 committed run directory that records the code revision, seed, hardware and
 dependency versions.
+
+**In short**
+
+- A plain pixel difference needs every part in exactly the same place.
+  On real VisA photographs it averages AUROC 0.635; PatchCore averages 0.889.
+- A small camera shift can make a good detector reject every good part while
+  it still ranks parts almost perfectly. Recalibrating only the threshold on
+  40 new good images fixes it.
+- Six calibration images, as in the original script, make the false
+  rejection rate anywhere from 2.5% to 32.5%, depending on which six. Use at
+  least 19, ideally 40.
+- On real data the 5% threshold holds on average (5.3% over 6,734 good
+  images), but on any one batch of 100 good parts, 0% to 10% is normal.
+
+**Contents:** [Why](#why-this-project) ·
+[Terms](#terms-used-here) · [Results](#what-the-results-show) ·
+[In practice](#what-this-means-in-practice) ·
+[Viewer and API](#viewer-api-and-docker) · [Quick start](#quick-start) ·
+[Reproduce](#reproduce-the-experiments) · [How it works](#how-it-works) ·
+[Limitations](#limitations)
 
 ![Demo: the viewer comparing the pixel baseline with a patch-feature detector](docs/images/demo.gif)
 
@@ -29,8 +50,8 @@ rarely answer them:
 
 1. **Is a learned detector worth its cost?** A pixel difference against a
    mean image is tiny and fast. Deep feature detectors need a backbone,
-   memory for a feature bank and, measured here, 7 to 24 times the latency. When does that
-   pay off?
+   memory for a feature bank and, measured here, 7 to 24 times the
+   latency. When does that pay off?
 2. **Does the threshold survive the real world?** AUROC, the usual headline
    metric, ignores the threshold entirely. On a line, what matters is how
    many good parts get rejected at the threshold you actually deploy, and
@@ -42,6 +63,27 @@ runnable) that compared the pixel baseline with one patch detector on ten
 synthetic images and declared them equal. Rebuilding it to answer the two
 questions above meant controlled data, a frozen threshold, confidence
 intervals and a study per nuisance factor.
+
+## Terms used here
+
+- **Anomaly detector:** trained on good parts only; it gives each image a
+  score, and a high score means "looks unlike the good parts".
+- **Threshold:** the score above which a part is rejected. It is set from
+  **calibration images**, good images held out from training and never used
+  for anything else.
+- **Conformal threshold:** the rule used here. With n calibration images, it
+  takes the k-th smallest score, k = ceil((n+1) x 0.95), which keeps the
+  expected share of new good parts above it at no more than 5%. It needs at
+  least 19 images for a 5% target.
+- **False rejection:** the share of good parts rejected at the threshold.
+  **Recall:** the share of defective parts rejected.
+- **Image AUROC:** the chance that a random defective image scores higher
+  than a random good one (0.5 = guessing, 1.0 = perfect). It ignores the
+  threshold, which is why this project always reports false rejection and
+  recall next to it. **Pixel AUROC** is the same per pixel against the
+  defect mask, so it measures how well the heatmap points at the defect.
+- **Drift AUC:** the chance that a good test image scores higher than a
+  good calibration image; 0.5 means the two look the same to the model.
 
 ## What the results show
 
@@ -65,8 +107,8 @@ Source: [`benchmarks/20261222T040511Z-quality/results.jsonl`](benchmarks/2026122
 <!-- END GENERATED: headline -->
 
 Registering each image to the mean image before differencing
-(`pixel-aligned`) recovers part of the gap, and it is what makes the pixel
-baseline robust to small shifts: at a 4 px shift its false rejection is 5%
+(`pixel-aligned`) recovers part of the gap, and it is what lets the pixel
+baseline survive small shifts: at a 4 px shift its false rejection is 5%
 instead of 100%, and at a 15 degree rotation 0% instead of 100%. It cannot
 undo 90 or 180 degree turns, and over five seeds it still averages AUROC
 0.812 against 1.000 for PatchCore and PaDiM.
@@ -145,9 +187,9 @@ Source: [`benchmarks/20261222T053938Z-visa/results.jsonl`](benchmarks/20261222T0
 ## What this means in practice
 
 - Use a pixel baseline only when parts are fixtured and lighting is
-  controlled, and register images before differencing; with registration it still ran 2.4 to 8
-  times faster per image than the feature detectors here, in a fifth to a third
-  of the memory.
+  controlled, and register images before differencing; with registration
+  it still ran 2.4 to 8 times faster per image than the feature detectors
+  here, in a fifth to a third of the memory.
 - Prefer a patch-feature detector (PatchCore here) when position or
   appearance varies, but treat its threshold as something to maintain, not a
   constant.
@@ -255,8 +297,11 @@ python -m visionedge bench --profile full --weights resnet18-f37072fd.pth --root
 python -m visionedge report --benchmarks runs
 ```
 
-VisA needs a separate download (1.9 GB, CC BY 4.0); the steps are in
-[docs/DATASETS.md](docs/DATASETS.md). Each command writes a run directory with
+VisA needs a separate download (1.9 GB, CC BY 4.0) and EfficientAD needs a
+teacher model and ImageNette; the steps are in
+[docs/DATASETS.md](docs/DATASETS.md), and the exact commands for the VisA,
+drift, seed and EfficientAD runs are at the top of
+[BENCHMARKS.md](BENCHMARKS.md). Each command writes a run directory with
 the revision, dirty flag, command, seed, hardware, dependency versions,
 dataset manifest and raw JSONL; `report` turns them into the tables here and
 in [BENCHMARKS.md](BENCHMARKS.md), and CI fails if the two disagree. The
@@ -273,7 +318,7 @@ flowchart LR
   end
   W[("resnet18-f37072fd.pth<br/>SHA-256 checked")] --> FE["features.py"]
   DS -- "train normals" --> FIT["pipeline.fit"]
-  FE --> DET["detectors/<br/>pixel, patch-v1, patchcore,<br/>patchcore-ref, padim, autoencoder"]
+  FE --> DET["detectors/<br/>pixel, pixel-aligned, patch-v1,<br/>patchcore, patchcore-ref, padim,<br/>autoencoder, efficientad"]
   FIT --> DET
   DS -- "calibration normals" --> CAL["calibration.py<br/>conformal threshold"]
   DET --> CAL --> BUN["bundle.py<br/>.npz + metadata"]
@@ -302,7 +347,8 @@ flowchart LR
 
 The threshold is chosen once from held-out good images with a conformal rule
 (target 5% false rejection) and stored in the model bundle with the
-calibration details; test labels cannot reach it, and a test proves that.
+calibration details; test labels cannot reach it, and a unit test checks
+that relabelling test images cannot move it.
 [docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md) explains why this choice matters
 more than the choice of detector.
 
@@ -373,5 +419,9 @@ included in this repository.
   [anomalib](https://github.com/open-edge-platform/anomalib) (Apache-2.0).
 - PaDiM: T. Defard et al., "PaDiM: a Patch Distribution Modeling Framework for
   Anomaly Detection and Localization", ICPR 2020 workshops.
+- EfficientAD: K. Batzner, L. Heckler and R. König, "EfficientAD: Accurate
+  Visual Anomaly Detection at Millisecond-Level Latencies", WACV 2024. Model
+  code and pretrained teacher from anomalib; penalty images from fast.ai's
+  ImageNette, a subset of ImageNet (not included).
 - ResNet-18 weights: [torchvision](https://github.com/pytorch/vision)
   (BSD-3-Clause).

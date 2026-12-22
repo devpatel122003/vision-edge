@@ -25,6 +25,16 @@ python -m visionedge bench --profile full --weights resnet18-f37072fd.pth --root
 python -m visionedge quality --weights resnet18-f37072fd.pth --synthetic --visa /data/VisA \
     --visa-categories candle capsules cashew chewinggum fryum macaroni1 macaroni2 pcb1 pcb2 pcb3 pcb4 pipe_fryum \
     --size 224 --label visa --root runs
+# drift (section 9): reuses the models saved by the VisA run above
+python -m visionedge drift --visa /data/VisA --visa-categories candle capsules pcb1 \
+    --bundles runs/<visa run directory>/_bundles --weights resnet18-f37072fd.pth --size 224 --root runs
+# VisA seed spread (section 10): seed 7 comes from the VisA run above
+python -m visionedge seeds --seeds 8 9 10 11 --visa /data/VisA --visa-categories candle capsules pcb1 \
+    --weights resnet18-f37072fd.pth --size 224 --root runs
+# EfficientAD (section 11; set the two variables from docs/DATASETS.md first; about 75 minutes per dataset)
+python -m visionedge quality --synthetic v2 --detectors efficientad --size 128 --label efficientad --root runs
+python -m visionedge quality --synthetic --visa /data/VisA --visa-categories candle capsules pcb1 \
+    --detectors efficientad --size 224 --label efficientad --root runs
 python -m visionedge report --benchmarks runs   # writes tables into this file
 ```
 
