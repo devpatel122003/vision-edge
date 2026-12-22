@@ -93,6 +93,7 @@ at least 19 images for a 5% target.
 object.** On VisA (real photographs, 224 px, conformal 5% threshold):
 
 <!-- BEGIN GENERATED: visa -->
+Pending: no `visa` run under benchmarks/ yet.
 <!-- END GENERATED: visa -->
 
 *Summary pending: the pcb1 run is still in progress.*
