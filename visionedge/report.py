@@ -644,6 +644,7 @@ def blocks(bench: Path) -> dict[str, str]:
         ("visa", "visa", quality_table),
         ("visasummary", "visa", visa_summary_table),
         ("drift", "drift", drift_table),
+        ("efficientad", "efficientad", quality_table),
     ):
         text = merged_block(bench, study, fn)
         out[name] = text or f"Pending: no `{study}` run under benchmarks/ yet."

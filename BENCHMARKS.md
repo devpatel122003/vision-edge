@@ -597,10 +597,26 @@ held out for calibration and each detector's own randomness.
 Pending: no `visaseeds` run under benchmarks/ yet.
 <!-- END GENERATED: visaseeds -->
 
+## 11. EfficientAD-S with short CPU training
+
+EfficientAD (Batzner et al., WACV 2024) trains a small student network to
+mimic a frozen pretrained teacher on good images, plus an autoencoder for
+layout-level anomalies. The paper trains for 70,000 steps on a GPU. Here each
+model gets 1,000 steps (1.4% of that) because a CPU step takes several
+seconds, so these numbers are a lower bound for the method, not a fair
+comparison with the paper. Same data, calibration split and conformal 5%
+threshold as sections 2 and 7. The teacher is anomalib's published
+`pretrained_teacher_small.pth` and the penalty images come from ImageNette
+(setup in [docs/DATASETS.md](docs/DATASETS.md#efficientad-inputs-only-to-fit-efficientad)).
+
+<!-- BEGIN GENERATED: efficientad -->
+Pending: no `efficientad` run under benchmarks/ yet.
+<!-- END GENERATED: efficientad -->
+
 ## Pending
 
 | Item | Status | Next action |
 |---|---|---|
 | MVTec AD bottle, screw, carpet | not run: dataset must be downloaded by the user under its licence | `python -m visionedge quality --weights ... --mvtec /data/mvtec_ad --mvtec-categories bottle screw carpet --synthetic` |
-| EfficientAD results | detector implemented and tested; short CPU training runs queued | see section 11 once committed |
+| EfficientAD at full length | 1,000 of 70,000 steps on CPU (section 11) | train on a GPU with `--detectors efficientad` and a larger `steps` in `DETECTOR_CFG` |
 | GPU / TensorRT | no hardware available | run `bench` on a CUDA machine after adding a device option |
