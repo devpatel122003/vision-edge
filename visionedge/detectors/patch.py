@@ -74,8 +74,7 @@ class PatchV1(_PatchBase):
         return self
 
     def describe(self):
-        return {"layers": ["layer2"], "pool": 3, "coreset": "seeded uniform random subset",
-                "budget": self.budget}
+        return {"layers": ["layer2"], "pool": 3, "coreset": "seeded uniform random subset", "budget": self.budget}
 
 
 def greedy_coreset(feats: np.ndarray, budget: int, seed: int, proj_dim: int = 128) -> np.ndarray:
@@ -121,5 +120,10 @@ class PatchCore(_PatchBase):
         return self
 
     def describe(self):
-        return {"layers": list(self.layers), "pool": 3, "coreset": "greedy k-center on 128-d projection",
-                "budget": self.budget, "train_patches": getattr(self, "n_patches", None)}
+        return {
+            "layers": list(self.layers),
+            "pool": 3,
+            "coreset": "greedy k-center on 128-d projection",
+            "budget": self.budget,
+            "train_patches": getattr(self, "n_patches", None),
+        }

@@ -1,0 +1,5 @@
+# Local FastAPI service: python -m visionedge serve --bundle artifacts/pixel.npz
+-r requirements.txt
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9

@@ -46,8 +46,7 @@ def probe(data: bytes, limits: Limits = DEFAULT_LIMITS) -> tuple[int, int, str]:
         raise ImageError(f"format {fmt} not allowed; use {', '.join(limits.formats)}")
     if min(width, height) < limits.min_side or max(width, height) > limits.max_side:
         raise ImageError(
-            f"image is {width}x{height}; each side must be within "
-            f"{limits.min_side}..{limits.max_side} pixels"
+            f"image is {width}x{height}; each side must be within {limits.min_side}..{limits.max_side} pixels"
         )
     if width * height > limits.max_pixels:
         raise ImageError(f"image has {width * height} pixels; limit is {limits.max_pixels}")

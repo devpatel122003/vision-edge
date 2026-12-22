@@ -24,8 +24,7 @@ class PaDiM(Detector):
         self.dims, self.eps = int(dims), float(eps)
 
     def feature_net(self, resnet):
-        return features.make_feature_net(resnet, ("layer1", "layer2", "layer3"), pool=1,
-                                         upsample="nearest")
+        return features.make_feature_net(resnet, ("layer1", "layer2", "layer3"), pool=1, upsample="nearest")
 
     def fit(self, batches):
         s1 = s2 = None
@@ -57,8 +56,12 @@ class PaDiM(Detector):
             return np.sqrt(np.maximum(m, 0))
 
     def describe(self):
-        return {"layers": ["layer1", "layer2", "layer3"], "dims": self.dims, "eps": self.eps,
-                "memory": "per-position mean and inverse covariance"}
+        return {
+            "layers": ["layer1", "layer2", "layer3"],
+            "dims": self.dims,
+            "eps": self.eps,
+            "memory": "per-position mean and inverse covariance",
+        }
 
     def state(self):
         return {"mean": self.mean, "inv_cov": self.inv_cov, "idx": self.idx}

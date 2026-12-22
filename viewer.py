@@ -91,16 +91,21 @@ for p in bundles:
 choices = list(labels)
 default_b = [c for c in choices if "patch" in c or "padim" in c][:1]
 model_a = st.sidebar.selectbox("Model A", choices, index=0, help="The detector shown on the left.")
-model_b = st.sidebar.selectbox("Model B (compare)", ["(none)"] + choices,
-                               index=(choices.index(default_b[0]) + 1) if default_b else 0)
-needs_weights = any(bundle_meta(str(labels[c]), mtime(labels[c])).get("backbone") and not
-                    (bundle_meta(str(labels[c]), mtime(labels[c]))["backbone"] or {}).get("smoke_test_only")
-                    for c in [model_a, model_b] if c in labels)
+model_b = st.sidebar.selectbox(
+    "Model B (compare)", ["(none)"] + choices, index=(choices.index(default_b[0]) + 1) if default_b else 0
+)
+needs_weights = any(
+    bundle_meta(str(labels[c]), mtime(labels[c])).get("backbone")
+    and not (bundle_meta(str(labels[c]), mtime(labels[c]))["backbone"] or {}).get("smoke_test_only")
+    for c in [model_a, model_b]
+    if c in labels
+)
 weights = ""
 if needs_weights:
     default_w = os.environ.get("VISIONEDGE_WEIGHTS", "resnet18-f37072fd.pth")
-    weights = st.sidebar.text_input("Backbone weights path", default_w,
-                                    help="torchvision resnet18-f37072fd.pth, kept outside the repository")
+    weights = st.sidebar.text_input(
+        "Backbone weights path", default_w, help="torchvision resnet18-f37072fd.pth, kept outside the repository"
+    )
 
 source = st.sidebar.radio("Samples", list(SOURCES))
 folder = SOURCES[source]
@@ -109,15 +114,24 @@ if source.startswith("Local folder"):
     folder = Path(folder_txt) if folder_txt else None
 
 st.sidebar.header("Display")
-scale_k = st.sidebar.slider("Colour scale maximum (× frozen threshold)", 1.0, 5.0, 2.0, 0.5,
-                            help="Heatmap colours run from 0 to this value; the same scale is used in every panel.")
+scale_k = st.sidebar.slider(
+    "Colour scale maximum (× frozen threshold)",
+    1.0,
+    5.0,
+    2.0,
+    0.5,
+    help="Heatmap colours run from 0 to this value; the same scale is used in every panel.",
+)
 zoom_f = st.sidebar.slider("Zoom", 1.0, 8.0, 1.0, 0.5, help="Applied identically to all panels.")
 zx = st.sidebar.slider("Zoom centre x", 0.0, 1.0, 0.5, 0.05, disabled=zoom_f == 1)
 zy = st.sidebar.slider("Zoom centre y", 0.0, 1.0, 0.5, 0.05, disabled=zoom_f == 1)
 
 st.sidebar.header("Threshold")
-override_on = st.sidebar.checkbox("Temporary override (this session only)", value=False,
-                                  help="Does not change the bundle or the evaluation threshold.")
+override_on = st.sidebar.checkbox(
+    "Temporary override (this session only)",
+    value=False,
+    help="Does not change the bundle or the evaluation threshold.",
+)
 override_k = st.sidebar.slider("Override = frozen threshold ×", 0.5, 2.0, 1.0, 0.05, disabled=not override_on)
 
 engines: dict[str, Engine] = {}
@@ -142,8 +156,12 @@ def dataset_or_none() -> data.Dataset | None:
 ds = None
 uploads: list[tuple[str, bytes]] = []
 if source == "Upload images":
-    files = st.sidebar.file_uploader("PNG or JPEG", type=["png", "jpg", "jpeg"], accept_multiple_files=True,
-                                     help="Processed in memory; nothing is saved.")
+    files = st.sidebar.file_uploader(
+        "PNG or JPEG",
+        type=["png", "jpg", "jpeg"],
+        accept_multiple_files=True,
+        help="Processed in memory; nothing is saved.",
+    )
     uploads = [(f.name, f.getvalue()) for f in files or []]
 else:
     ds = dataset_or_none()
@@ -173,15 +191,27 @@ def verdict(score: float, t: float) -> str:
 def panels(eng: Engine, x: np.ndarray, m: np.ndarray, mask: np.ndarray | None, has_gt: bool | None):
     vmax = eng.threshold * scale_k
     z = lambda im: render.zoom(im, zoom_f, zx, zy, out_size=256)  # noqa: E731
-    imgs = [z(render.to_u8(x)), z(render.colorize(m, vmax)), z(render.mask_rgb(mask, eng.size)),
-            z(render.outline(render.overlay(x, m, vmax), mask))]
-    gt_caption = ("Ground truth mask" if mask is not None else
-                  "No mask: normal image" if has_gt is False else "Ground truth unavailable")
+    imgs = [
+        z(render.to_u8(x)),
+        z(render.colorize(m, vmax)),
+        z(render.mask_rgb(mask, eng.size)),
+        z(render.outline(render.overlay(x, m, vmax), mask)),
+    ]
+    gt_caption = (
+        "Ground truth mask"
+        if mask is not None
+        else "No mask: normal image"
+        if has_gt is False
+        else "Ground truth unavailable"
+    )
     cols = st.columns(4)
     for c, im, cap in zip(cols, imgs, ["Original", "Heatmap", gt_caption, "Overlay (cyan = mask outline)"]):
         c.image(im, caption=cap, width="stretch")
-    st.image(render.colorbar(vmax, eng.threshold), width="stretch",
-             caption=f"Colour scale 0 to {vmax:.4g}; white tick = frozen threshold {eng.threshold:.4g}")
+    st.image(
+        render.colorbar(vmax, eng.threshold),
+        width="stretch",
+        caption=f"Colour scale 0 to {vmax:.4g}; white tick = frozen threshold {eng.threshold:.4g}",
+    )
 
 
 def describe_score(eng: Engine, score: float):
@@ -205,8 +235,10 @@ def run_one(eng: Engine, s: data.Sample):
 
 # ---------------------------------------------------------------- page
 st.title("VisionEdge inspection")
-st.caption("Anomaly heatmaps from simple and learned detectors on CPU. Synthetic samples are generated; "
-           "results here are not an industrial approval or a real-world accuracy claim.")
+st.caption(
+    "Anomaly heatmaps from simple and learned detectors on CPU. Synthetic samples are generated; "
+    "results here are not an industrial approval or a real-world accuracy claim."
+)
 tabs = st.tabs(["Showcase", "Inspect", "Evaluation", "Review & report"])
 
 with tabs[0]:
@@ -214,11 +246,19 @@ with tabs[0]:
         st.info("The showcase uses the synthetic v1 set. Choose 'Synthetic v1' in the sidebar.")
     else:
         test = {s.id.split("/", 1)[-1]: s for s in ds.split("test")}
-        story = [("1 · A scratch", "test/scratch/0",
-                  "A bright scratch on the part. Both detectors should light up along the line."),
-                 ("2 · A lighting change on a good part", "test/good/0",
-                  "This part is normal but the whole image is 12 grey levels brighter. "
-                  "The pixel baseline compares raw intensities with a mean image, so it flags it.")]
+        story = [
+            (
+                "1 · A scratch",
+                "test/scratch/0",
+                "A bright scratch on the part. Both detectors should light up along the line.",
+            ),
+            (
+                "2 · A lighting change on a good part",
+                "test/good/0",
+                "This part is normal but the whole image is 12 grey levels brighter. "
+                "The pixel baseline compares raw intensities with a mean image, so it flags it.",
+            ),
+        ]
         for title, key, note in story:
             st.subheader(title)
             st.write(note)
@@ -232,8 +272,10 @@ with tabs[0]:
                 describe_score(eng, float(r.scores[0]))
                 panels(eng, r.inputs[0], r.maps[0], mask, bool(s.label))
         if len(engines) < 2:
-            st.info("Add a learned detector for the side-by-side comparison: "
-                    "python inspect_cpu.py --weights /path/to/resnet18-f37072fd.pth")
+            st.info(
+                "Add a learned detector for the side-by-side comparison: "
+                "python inspect_cpu.py --weights /path/to/resnet18-f37072fd.pth"
+            )
 
 with tabs[1]:
     if uploads:
@@ -259,8 +301,10 @@ with tabs[1]:
             st.markdown(f"**{bundle_meta(str(labels[name]), mtime(labels[name]))['kind']}**")
             r, mask = run_one(eng, s)
             describe_score(eng, float(r.scores[0]))
-            st.caption(f"Processing time {sum(r.timings.values()):.1f} ms "
-                       f"({', '.join(f'{k} {v:.1f}' for k, v in r.timings.items())})")
+            st.caption(
+                f"Processing time {sum(r.timings.values()):.1f} ms "
+                f"({', '.join(f'{k} {v:.1f}' for k, v in r.timings.items())})"
+            )
             panels(eng, r.inputs[0], r.maps[0], mask, bool(s.label))
 
 
@@ -282,54 +326,76 @@ with tabs[2]:
     if ds is None:
         st.info("Evaluation needs a dataset with a test split (not uploads).")
     else:
-        st.write(f"Dataset **{ds.name}** ({ds.source}), version `{ds.version}`: "
-                 f"{len(ds.split('test'))} test images. Thresholds are the frozen values from each bundle.")
+        st.write(
+            f"Dataset **{ds.name}** ({ds.source}), version `{ds.version}`: "
+            f"{len(ds.split('test'))} test images. Thresholds are the frozen values from each bundle."
+        )
         if st.button("Run evaluation", type="primary") or st.session_state.get("evaluated"):
             st.session_state["evaluated"] = True
             results = {}
-            for name, eng in engines.items():
+            for name in engines:
                 p = labels[name]
                 try:
-                    results[name] = evaluate_cached(str(p), mtime(p), str(ds.root), ds.version,
-                                                    ds.source == "synthetic-v1", weights)
+                    results[name] = evaluate_cached(
+                        str(p), mtime(p), str(ds.root), ds.version, ds.source == "synthetic-v1", weights
+                    )
                 except Exception as exc:
                     st.error(f"Evaluation failed for {p.name}: {exc}")
-            st.session_state["eval_results"] = {k: {kk: vv for kk, vv in v.items() if not kk.startswith("_")}
-                                                for k, v in results.items()}
+            st.session_state["eval_results"] = {
+                k: {kk: vv for kk, vv in v.items() if not kk.startswith("_")} for k, v in results.items()
+            }
             rows = []
-            for name, r in results.items():
+            for r in results.values():
                 ci = r["bootstrap"] or {}
                 auc_ci = ci.get("image_auroc")
-                rows.append({
-                    "model": r["detector"], "threshold (frozen)": f"{r['threshold']:.4g}",
-                    "image AUROC": fmt(r["image_auroc"], r["image_auroc_undefined"]),
-                    "AUROC 95% CI": f"{auc_ci['low']:.3f}–{auc_ci['high']:.3f}" if auc_ci else "undefined",
-                    "pixel AUROC": fmt(r["pixel_auroc"], r["pixel_auroc_undefined"]),
-                    "precision": fmt(r["precision"], "no images flagged"),
-                    "recall": fmt(r["recall"], "no anomalous images"),
-                    "false rejection rate": fmt(r["false_rejection_rate"], "no normal images"),
-                    "TP / FP / TN / FN": f"{r['tp']} / {r['fp']} / {r['tn']} / {r['fn']}",
-                })
+                rows.append(
+                    {
+                        "model": r["detector"],
+                        "threshold (frozen)": f"{r['threshold']:.4g}",
+                        "image AUROC": fmt(r["image_auroc"], r["image_auroc_undefined"]),
+                        "AUROC 95% CI": f"{auc_ci['low']:.3f}–{auc_ci['high']:.3f}" if auc_ci else "undefined",
+                        "pixel AUROC": fmt(r["pixel_auroc"], r["pixel_auroc_undefined"]),
+                        "precision": fmt(r["precision"], "no images flagged"),
+                        "recall": fmt(r["recall"], "no anomalous images"),
+                        "false rejection rate": fmt(r["false_rejection_rate"], "no normal images"),
+                        "TP / FP / TN / FN": f"{r['tp']} / {r['fp']} / {r['tn']} / {r['fn']}",
+                    }
+                )
             st.dataframe(rows, hide_index=True)
             if override_on:
                 st.markdown("**Temporary override** (not the evaluation result):")
                 from visionedge import metrics as _m
 
                 orows = []
-                for name, r in results.items():
+                for r in results.values():
                     t2 = r["threshold"] * override_k
                     labels_y = [s.label for s in ds.split("test")]
                     c = _m.classification(labels_y, r["_scores"], t2)
-                    orows.append({"model": r["detector"], "override threshold": f"{t2:.4g}",
-                                  "TP / FP / TN / FN": f"{c['tp']} / {c['fp']} / {c['tn']} / {c['fn']}"})
+                    orows.append(
+                        {
+                            "model": r["detector"],
+                            "override threshold": f"{t2:.4g}",
+                            "TP / FP / TN / FN": f"{c['tp']} / {c['fp']} / {c['tn']} / {c['fn']}",
+                        }
+                    )
                 st.dataframe(orows, hide_index=True)
             st.subheader("Failure analysis by defect type")
-            for name, r in results.items():
+            for r in results.values():
                 st.markdown(f"*{r['detector']}*")
-                st.dataframe([{"defect": d, "images": v["n"], "flagged": v["flagged"],
-                               "missed" if d != "good" else "false alarms":
-                               (v["n"] - v["flagged"]) if d != "good" else v["flagged"]}
-                              for d, v in r["per_defect"].items()], hide_index=True)
+                st.dataframe(
+                    [
+                        {
+                            "defect": d,
+                            "images": v["n"],
+                            "flagged": v["flagged"],
+                            "missed" if d != "good" else "false alarms": (v["n"] - v["flagged"])
+                            if d != "good"
+                            else v["flagged"],
+                        }
+                        for d, v in r["per_defect"].items()
+                    ],
+                    hide_index=True,
+                )
             st.subheader("False-positive gallery (normal images flagged at the frozen threshold)")
             by_id = {s.id: s for s in ds.split("test")}
             for name, r in results.items():
@@ -342,13 +408,21 @@ with tabs[2]:
                 cols = st.columns(min(4, len(fps)))
                 for i, sid in enumerate(fps[:12]):
                     k = r["_ids"].index(sid)
-                    img = render.overlay(pipeline.load_images([by_id[sid].abspath(ds.root)], eng.size)[0],
-                                         r["_maps"][k], eng.threshold * scale_k)
-                    cols[i % len(cols)].image(render.zoom(img, 1, out_size=192), width="stretch",
-                                              caption=f"{sid.split('/', 1)[-1]} · score {r['_scores'][k]:.4g}")
+                    img = render.overlay(
+                        pipeline.load_images([by_id[sid].abspath(ds.root)], eng.size)[0],
+                        r["_maps"][k],
+                        eng.threshold * scale_k,
+                    )
+                    cols[i % len(cols)].image(
+                        render.zoom(img, 1, out_size=192),
+                        width="stretch",
+                        caption=f"{sid.split('/', 1)[-1]} · score {r['_scores'][k]:.4g}",
+                    )
                 fns = r["false_negative_ids"]
-                st.caption(f"Missed anomalies: {len(fns)}" + (f" ({', '.join(i.split('/')[-1] for i in fns[:10])})"
-                                                              if fns else ""))
+                st.caption(
+                    f"Missed anomalies: {len(fns)}"
+                    + (f" ({', '.join(i.split('/')[-1] for i in fns[:10])})" if fns else "")
+                )
         else:
             st.caption("Press Run evaluation to score every test image with each selected model.")
 
@@ -356,27 +430,36 @@ with tabs[3]:
     notes = st.session_state.setdefault("notes", {})
     if ds is not None:
         test = ds.split("test")
-        pick = st.selectbox("Sample to review", range(len(test)), format_func=lambda i: sample_label(test[i]),
-                            key="review-pick")
+        pick = st.selectbox(
+            "Sample to review", range(len(test)), format_func=lambda i: sample_label(test[i]), key="review-pick"
+        )
         sid = test[pick].id
         prev = notes.get(sid, {})
         options = ["not reviewed", "real defect", "false alarm", "unsure"]
-        verdict_pick = st.radio("Your judgement", options, index=options.index(prev.get("verdict", "not reviewed")),
-                                horizontal=True)
+        verdict_pick = st.radio(
+            "Your judgement", options, index=options.index(prev.get("verdict", "not reviewed")), horizontal=True
+        )
         note = st.text_area("Note", prev.get("note", ""), max_chars=500)
         if st.button("Save note in this session"):
             notes[sid] = {"verdict": verdict_pick, "note": note}
             st.success(f"Saved for {sid} (session only).")
     st.write(f"{len(notes)} reviewed sample(s) in this session.")
     report = {
-        "generated_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "generated_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "dataset": None if ds is None else {"name": ds.name, "source": ds.source, "version": ds.version},
         "models": {n: e.version for n, e in engines.items()},
-        "threshold_override": ({"active": True, "multiplier": override_k, "note": "temporary, not used for metrics"}
-                               if override_on else {"active": False}),
+        "threshold_override": (
+            {"active": True, "multiplier": override_k, "note": "temporary, not used for metrics"}
+            if override_on
+            else {"active": False}
+        ),
         "evaluation": st.session_state.get("eval_results"),
         "review_notes": notes,
         "disclaimer": "Synthetic or user-supplied local data; no production inspection approval.",
     }
-    st.download_button("Download report (JSON)", json.dumps(report, indent=1, default=str),
-                       file_name="visionedge-report.json", mime="application/json")
+    st.download_button(
+        "Download report (JSON)",
+        json.dumps(report, indent=1, default=str),
+        file_name="visionedge-report.json",
+        mime="application/json",
+    )

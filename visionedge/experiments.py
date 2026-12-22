@@ -22,8 +22,19 @@ import sys
 from importlib import metadata
 from pathlib import Path
 
-DEPENDENCIES = ("numpy", "opencv-python-headless", "scikit-learn", "pillow", "torch", "torchvision",
-                "onnx", "onnxruntime", "anomalib", "streamlit", "fastapi")
+DEPENDENCIES = (
+    "numpy",
+    "opencv-python-headless",
+    "scikit-learn",
+    "pillow",
+    "torch",
+    "torchvision",
+    "onnx",
+    "onnxruntime",
+    "anomalib",
+    "streamlit",
+    "fastapi",
+)
 
 
 def git_state(cwd: Path | None = None) -> dict:
@@ -63,9 +74,16 @@ def hardware() -> dict:
             quota = int(q[0]) / int(q[1])
     except (OSError, ValueError, IndexError):
         pass
-    return {"cpu": cpu, "logical_cpus": os.cpu_count(), "cpu_quota": quota, "mem_mib": mem,
-            "machine": platform.machine(), "os": platform.platform(), "python": platform.python_version(),
-            "threads": int(os.environ.get("VISIONEDGE_THREADS", "2"))}
+    return {
+        "cpu": cpu,
+        "logical_cpus": os.cpu_count(),
+        "cpu_quota": quota,
+        "mem_mib": mem,
+        "machine": platform.machine(),
+        "os": platform.platform(),
+        "python": platform.python_version(),
+        "threads": int(os.environ.get("VISIONEDGE_THREADS", "2")),
+    }
 
 
 def dependencies() -> dict:
@@ -80,12 +98,19 @@ def dependencies() -> dict:
 
 class Run:
     def __init__(self, name: str, root: Path = Path("runs"), seed: int | None = None, extra: dict | None = None):
-        stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
         self.dir = Path(root) / f"{stamp}-{name}"
         self.dir.mkdir(parents=True, exist_ok=False)
-        self.meta = {"name": name, "started_utc": stamp, "command": " ".join([Path(sys.argv[0]).name, *sys.argv[1:]]),
-                     "seed": seed, **git_state(), "hardware": hardware(), "dependencies": dependencies(),
-                     **(extra or {})}
+        self.meta = {
+            "name": name,
+            "started_utc": stamp,
+            "command": " ".join([Path(sys.argv[0]).name, *sys.argv[1:]]),
+            "seed": seed,
+            **git_state(),
+            "hardware": hardware(),
+            "dependencies": dependencies(),
+            **(extra or {}),
+        }
         self.write_meta()
 
     def write_meta(self):

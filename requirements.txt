@@ -1,9 +1,7 @@
-numpy
-scikit-learn
+# Core: synthetic data, pixel baseline, evaluation and the Streamlit viewer.
+# Enough for: python inspect_cpu.py && python -m streamlit run viewer.py
+numpy>=2.0,<3
 opencv-python-headless==5.1.0.95
-torch==2.16.0
-torchvision==0.29.2
-onnx==1.24.0
-onnxruntime==1.32.0
+pillow>=11
+scikit-learn>=1.5
 streamlit==1.69.0
-pytest

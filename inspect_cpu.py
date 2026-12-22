@@ -26,13 +26,25 @@ def legacy_row(r: dict) -> dict:
     """Map a v2 evaluation record onto the field names of the original results.jsonl."""
     t = r["timing"]
     return {
-        "dataset": r["dataset"], "method": r["detector"], "threshold": r["threshold"], "batch": r["batch"],
-        "image_auc": r["image_auroc"], "pixel_auc": r["pixel_auroc"], "precision": r["precision"],
-        "recall": r["recall"], "false_positives": [i.rsplit("/", 1)[-1] + ".png" for i in r["false_positive_ids"]],
-        "stage_ms": t["stage_ms_p50"], "stage_ms_p95": t["stage_ms_p95"],
-        "batch_ms": [t["batch_ms_p50"], t["batch_ms_p95"]], "images_sec": t["images_per_sec"],
-        "peak_kib": r["peak_rss_kib"], "bank_bytes": r["state_bytes"],
-        "fp": r["fp"], "tn": r["tn"], "tp": r["tp"], "fn": r["fn"],
+        "dataset": r["dataset"],
+        "method": r["detector"],
+        "threshold": r["threshold"],
+        "batch": r["batch"],
+        "image_auc": r["image_auroc"],
+        "pixel_auc": r["pixel_auroc"],
+        "precision": r["precision"],
+        "recall": r["recall"],
+        "false_positives": [i.rsplit("/", 1)[-1] + ".png" for i in r["false_positive_ids"]],
+        "stage_ms": t["stage_ms_p50"],
+        "stage_ms_p95": t["stage_ms_p95"],
+        "batch_ms": [t["batch_ms_p50"], t["batch_ms_p95"]],
+        "images_sec": t["images_per_sec"],
+        "peak_kib": r["peak_rss_kib"],
+        "bank_bytes": r["state_bytes"],
+        "fp": r["fp"],
+        "tn": r["tn"],
+        "tp": r["tp"],
+        "fn": r["fn"],
     }
 
 
@@ -66,7 +78,7 @@ def main(argv=None) -> int:
         cfg = {"budget": a.budget, "seed": 42} if kind == "patch-v1" else {}
         try:
             det, cal = pipeline.fit(ds, kind, weights=a.weights, batch=a.batch, rule="percentile95-legacy", **cfg)
-        except features.WeightsError as exc:
+        except (features.WeightsError, RuntimeError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
         meta = pipeline.save(a.out / f"{kind}.npz", det, cal, ds)

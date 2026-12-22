@@ -5,8 +5,8 @@ import json
 
 import numpy as np
 import pytest
-
 from conftest import ROOT
+
 from visionedge import bundle, data, imageio, pipeline, synthetic
 from visionedge.inference import Engine
 
@@ -58,8 +58,16 @@ def test_saved_bundle_reproduces_scores(v1, tmp_path):
 def test_format1_bundle_still_loads(v1, tmp_path):
     det, cal = pipeline.fit(v1, "pixel", rule="percentile95-legacy")
     # exactly the keys the original inspect_cpu.py wrote
-    np.savez(tmp_path / "pixel.npz", method="pixel", bank=det.mean, revision="pixel-1", size=128,
-             preprocess="RGB /255; ImageNet normalization for patchcore", format=1, threshold=cal["threshold"])
+    np.savez(
+        tmp_path / "pixel.npz",
+        method="pixel",
+        bank=det.mean,
+        revision="pixel-1",
+        size=128,
+        preprocess="RGB /255; ImageNet normalization for patchcore",
+        format=1,
+        threshold=cal["threshold"],
+    )
     eng = Engine(tmp_path / "pixel.npz")
     assert eng.meta["legacy"] and eng.meta["kind"] == "pixel"
     x = pipeline.load_images(v1.paths("test"), 128)

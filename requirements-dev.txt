@@ -1,0 +1,7 @@
+# Tests, lint and figure generation.
+-r requirements-deep.txt
+-r requirements-api.txt
+pytest>=8
+httpx>=0.27
+ruff==0.17.8
+matplotlib>=3.9

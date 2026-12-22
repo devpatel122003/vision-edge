@@ -61,10 +61,14 @@ def child(bundle_path: str, data_root: str, batch: int, weights: str | None) -> 
         times.append({k: r.timings.get(k, 0.0) for k in STAGES})
         scores.append(r.scores)
     scores = np.concatenate(scores)
-    return {"setup_ms": setup_ms, "batch_times": times, "n_images": len(blobs),
-            "image_auroc": metrics.auroc(labels, scores),
-            "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-            "state_bytes": eng.detector.bank_bytes()}
+    return {
+        "setup_ms": setup_ms,
+        "batch_times": times,
+        "n_images": len(blobs),
+        "image_auroc": metrics.auroc(labels, scores),
+        "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "state_bytes": eng.detector.bank_bytes(),
+    }
 
 
 def summarise(rows: list[dict]) -> dict:
@@ -74,14 +78,19 @@ def summarise(rows: list[dict]) -> dict:
     n = len(tot)
     per_repeat_ips = [r["n_images"] * 1000 / sum(sum(t.values()) for t in r["batch_times"]) for r in rows]
     out = {
-        "repeats": len(rows), "samples": n, "unit": "ms per batch",
-        "p50_ms": float(np.percentile(tot, 50)), "p95_ms": float(np.percentile(tot, 95)) if n >= 20 else None,
+        "repeats": len(rows),
+        "samples": n,
+        "unit": "ms per batch",
+        "p50_ms": float(np.percentile(tot, 50)),
+        "p95_ms": float(np.percentile(tot, 95)) if n >= 20 else None,
         "p99_ms": float(np.percentile(tot, 99)) if n >= 100 else None,
         "stage_p50_ms": {k: float(np.percentile([t[k] for t in bt], 50)) for k in STAGES},
-        "images_per_sec_mean": float(np.mean(per_repeat_ips)), "images_per_sec_std": float(np.std(per_repeat_ips, ddof=1)) if len(rows) > 1 else None,
+        "images_per_sec_mean": float(np.mean(per_repeat_ips)),
+        "images_per_sec_std": float(np.std(per_repeat_ips, ddof=1)) if len(rows) > 1 else None,
         "setup_ms_p50": float(np.median([r["setup_ms"] for r in rows])),
         "peak_rss_mib_max": max(r["peak_rss_kib"] for r in rows) / 1024,
-        "state_bytes": rows[0]["state_bytes"], "image_auroc": rows[0]["image_auroc"],
+        "state_bytes": rows[0]["state_bytes"],
+        "image_auroc": rows[0]["image_auroc"],
     }
     return out
 
@@ -89,8 +98,7 @@ def summarise(rows: list[dict]) -> dict:
 PROFILES = {
     # name: (detectors, resolutions, patchcore banks, batch sizes, repeats, n test per class)
     "smoke": (("pixel", "patch-v1"), (128,), (256,), (1, 8), 2, 8),
-    "full": (("pixel", "patch-v1", "patchcore", "padim", "autoencoder"), (128, 224), (256, 1024, 4096),
-             (1, 8), 5, 40),
+    "full": (("pixel", "patch-v1", "patchcore", "padim", "autoencoder"), (128, 224), (256, 1024, 4096), (1, 8), 5, 40),
 }
 
 
@@ -98,11 +106,22 @@ def run(args) -> Path:
     dets, sizes, banks, bsizes, repeats, n_test = PROFILES[args.profile]
     if args.repeats:
         repeats = args.repeats
-    rn = Run(f"bench-{args.profile}", Path(args.root), seed=args.seed,
-             extra={"study": "bench", "profile": args.profile, "repeats": repeats, "warmup_batches": 1,
-                    "order": "alternating forward/reverse per repeat", "timer": "time.perf_counter"})
-    root = synthetic.generate_v2(rn.dir / "_data" / "synthetic-v2", seed=args.seed,
-                                 n_test_good=n_test, n_test_scratch=n_test)
+    rn = Run(
+        f"bench-{args.profile}",
+        Path(args.root),
+        seed=args.seed,
+        extra={
+            "study": "bench",
+            "profile": args.profile,
+            "repeats": repeats,
+            "warmup_batches": 1,
+            "order": "alternating forward/reverse per repeat",
+            "timer": "time.perf_counter",
+        },
+    )
+    root = synthetic.generate_v2(
+        rn.dir / "_data" / "synthetic-v2", seed=args.seed, n_test_good=n_test, n_test_scratch=n_test
+    )
     ds = data.load_folder(root, split_policy="hash", n_val=20, seed=args.seed)
     data.validate(ds)
     ds.write_manifest(rn.dir / "manifest.json")
@@ -114,14 +133,15 @@ def run(args) -> Path:
             rn.log({"detector": kind, "skipped": reason})
             continue
         for size in sizes:
-            for bank in (banks if kind in ("patchcore", "patch-v1") else (None,)):
+            for bank in banks if kind in ("patchcore", "patch-v1") else (None,):
                 cfg = {"budget": bank} if bank else {}
                 if kind == "patch-v1":
                     cfg["seed"] = 42
                 if kind == "autoencoder":
                     cfg["epochs"] = 40
-                det, cal = pipeline.fit(ds, kind, size=size, weights=args.weights,
-                                        random_init_seed=args.random_backbone, **cfg)
+                det, cal = pipeline.fit(
+                    ds, kind, size=size, weights=args.weights, random_init_seed=args.random_backbone, **cfg
+                )
                 bp = rn.dir / "_bundles" / f"{kind}-{size}-{bank}.npz"
                 pipeline.save(bp, det, cal, ds)
                 for b in bsizes:
@@ -129,15 +149,26 @@ def run(args) -> Path:
     results: dict[int, list[dict]] = {i: [] for i in range(len(configs))}
     failures = []
     pkg_parent = str(Path(__file__).resolve().parent.parent)
-    env = {**os.environ, "VISIONEDGE_THREADS": str(args.threads),
-           "PYTHONPATH": os.pathsep.join(filter(None, [pkg_parent, os.environ.get("PYTHONPATH")]))}
+    env = {
+        **os.environ,
+        "VISIONEDGE_THREADS": str(args.threads),
+        "PYTHONPATH": os.pathsep.join(filter(None, [pkg_parent, os.environ.get("PYTHONPATH")])),
+    }
     for rep in range(repeats):
         order = list(range(len(configs)))
         if rep % 2:
             order.reverse()
         for i in order:
             c = configs[i]
-            cmd = [sys.executable, "-m", "visionedge.bench", c["bundle"], str(root), str(c["batch"]), args.weights or ""]
+            cmd = [
+                sys.executable,
+                "-m",
+                "visionedge.bench",
+                c["bundle"],
+                str(root),
+                str(c["batch"]),
+                args.weights or "",
+            ]
             p = subprocess.run(cmd, capture_output=True, text=True, timeout=args.timeout, env=env)
             if p.returncode:
                 failures.append({**c, "repeat": rep, "stderr": p.stderr[-500:]})
@@ -150,8 +181,14 @@ def run(args) -> Path:
             rn.log(row)
     rn.meta["threads"] = args.threads
     rn.write_meta()
-    rn.checks({"configs": len(configs), "failures": failures, "skipped": skipped,
-               "all_configs_have_all_repeats": all(len(v) == repeats for v in results.values())})
+    rn.checks(
+        {
+            "configs": len(configs),
+            "failures": failures,
+            "skipped": skipped,
+            "all_configs_have_all_repeats": all(len(v) == repeats for v in results.values()),
+        }
+    )
     return rn.dir
 
 

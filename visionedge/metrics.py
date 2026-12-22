@@ -30,8 +30,12 @@ def classification(labels, scores, threshold: float) -> dict:
     tn = int(np.sum(~pred & ~y))
     fn = int(np.sum(~pred & y))
     return {
-        "tp": tp, "fp": fp, "tn": tn, "fn": fn,
-        "n_normal": tn + fp, "n_anomalous": tp + fn,
+        "tp": tp,
+        "fp": fp,
+        "tn": tn,
+        "fn": fn,
+        "n_normal": tn + fp,
+        "n_anomalous": tp + fn,
         "precision": _ratio(tp, tp + fp),
         "recall": _ratio(tp, tp + fn),
         # inspection terms: good parts rejected, bad parts escaping
@@ -49,8 +53,7 @@ def pixel_auroc(masks: list[np.ndarray | None], maps: np.ndarray, labels) -> tup
         return None, "ground-truth mask missing for at least one anomalous image"
     if not any(labels):
         return None, "no anomalous images"
-    gt = np.concatenate([(np.zeros(mp.shape, bool) if m is None else m).ravel()
-                         for m, mp in zip(masks, maps)])
+    gt = np.concatenate([(np.zeros(mp.shape, bool) if m is None else m).ravel() for m, mp in zip(masks, maps)])
     if gt.all() or not gt.any():
         return None, "masks contain a single class"
     return float(roc_auc_score(gt, maps.ravel())), None
@@ -69,13 +72,23 @@ def bootstrap(labels, scores, threshold: float, n_boot: int = 1000, seed: int = 
     pos, neg = np.flatnonzero(y), np.flatnonzero(~y)
     vals: dict[str, list[float]] = {"image_auroc": [], "recall": [], "false_rejection_rate": [], "precision": []}
     for _ in range(n_boot):
-        idx = np.r_[rng.choice(pos, len(pos)) if len(pos) else [], rng.choice(neg, len(neg)) if len(neg) else []].astype(int)
+        idx = np.r_[
+            rng.choice(pos, len(pos)) if len(pos) else [], rng.choice(neg, len(neg)) if len(neg) else []
+        ].astype(int)
         a = auroc(y[idx], s[idx])
         c = classification(y[idx], s[idx], threshold)
-        for k, v in (("image_auroc", a), ("recall", c["recall"]), ("false_rejection_rate", c["false_rejection_rate"]),
-                     ("precision", c["precision"])):
+        for k, v in (
+            ("image_auroc", a),
+            ("recall", c["recall"]),
+            ("false_rejection_rate", c["false_rejection_rate"]),
+            ("precision", c["precision"]),
+        ):
             if v is not None:
                 vals[k].append(v)
     q = [(1 - level) / 2 * 100, (1 + level) / 2 * 100]
-    return {k: ({"low": float(np.percentile(v, q[0])), "high": float(np.percentile(v, q[1])), "kept": len(v)}
-                if v else None) for k, v in vals.items()} | {"n_boot": n_boot, "level": level, "seed": seed}
+    return {
+        k: (
+            {"low": float(np.percentile(v, q[0])), "high": float(np.percentile(v, q[1])), "kept": len(v)} if v else None
+        )
+        for k, v in vals.items()
+    } | {"n_boot": n_boot, "level": level, "seed": seed}

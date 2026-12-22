@@ -26,8 +26,9 @@ def v1(tmp_path):
 def v2_small(tmp_path_factory):
     from visionedge import synthetic
 
-    return synthetic.generate_v2(tmp_path_factory.mktemp("v2") / "synthetic-v2", seed=3, n_train=24,
-                                 n_test_good=8, n_test_scratch=8)
+    return synthetic.generate_v2(
+        tmp_path_factory.mktemp("v2") / "synthetic-v2", seed=3, n_train=24, n_test_good=8, n_test_scratch=8
+    )
 
 
 @pytest.fixture

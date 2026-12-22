@@ -138,9 +138,19 @@ def load_folder(
     val_ids = _assign_val(list(ids), split_policy, val_fraction, n_val, seed)
     samples: list[Sample] = []
     for sid, p in ids.items():
-        samples.append(Sample(sid, p.relative_to(root).as_posix(), category,
-                              "val" if sid in val_ids else "train", 0, "good", None,
-                              sha256_file(p), source))
+        samples.append(
+            Sample(
+                sid,
+                p.relative_to(root).as_posix(),
+                category,
+                "val" if sid in val_ids else "train",
+                0,
+                "good",
+                None,
+                sha256_file(p),
+                source,
+            )
+        )
     test_root = root / "test"
     for defect_dir in sorted(d for d in test_root.iterdir() if d.is_dir()) if test_root.is_dir() else []:
         defect = defect_dir.name
@@ -149,13 +159,25 @@ def load_folder(
             mask = root / "ground_truth" / defect / f"{p.stem}_mask.png"
             rel_mask = mask.relative_to(root).as_posix() if (label and mask.exists()) else None
             sid = f"{category}/{p.relative_to(root).with_suffix('').as_posix()}"
-            samples.append(Sample(sid, p.relative_to(root).as_posix(), category, "test", label,
-                                  defect, rel_mask, sha256_file(p), source))
+            samples.append(
+                Sample(
+                    sid,
+                    p.relative_to(root).as_posix(),
+                    category,
+                    "test",
+                    label,
+                    defect,
+                    rel_mask,
+                    sha256_file(p),
+                    source,
+                )
+            )
     return Dataset(root, category, source, samples, split_policy)
 
 
-def load_visa(root: Path, category: str, split_csv: str = "split_csv/1cls.csv",
-              val_fraction: float = 0.2, seed: int = 0) -> Dataset:
+def load_visa(
+    root: Path, category: str, split_csv: str = "split_csv/1cls.csv", val_fraction: float = 0.2, seed: int = 0
+) -> Dataset:
     """VisA using its published split CSV (columns: object, split, label, image, mask).
 
     The CSV's train split is normal-only; calibration images are reserved from it.
@@ -179,10 +201,19 @@ def load_visa(root: Path, category: str, split_csv: str = "split_csv/1cls.csv",
         if split == "train" and sid(r) in val_ids:
             split = "val"
         mask = r.get("mask") or None
-        samples.append(Sample(sid(r), r["image"], category, split, label,
-                              "good" if label == 0 else "anomaly",
-                              mask if label and mask and (root / mask).exists() else None,
-                              sha256_file(root / r["image"]), "visa"))
+        samples.append(
+            Sample(
+                sid(r),
+                r["image"],
+                category,
+                split,
+                label,
+                "good" if label == 0 else "anomaly",
+                mask if label and mask and (root / mask).exists() else None,
+                sha256_file(root / r["image"]),
+                "visa",
+            )
+        )
     return Dataset(root, category, "visa", samples, "visa-csv+hash")
 
 

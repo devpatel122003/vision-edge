@@ -22,7 +22,9 @@ import numpy as np
 from . import __version__, detectors, features
 
 FORMAT = 2
-PREPROCESS = "decode PNG/JPEG -> RGB -> bilinear resize to size x size -> /255; ImageNet mean/std for backbone detectors"
+PREPROCESS = (
+    "decode PNG/JPEG -> RGB -> bilinear resize to size x size -> /255; ImageNet mean/std for backbone detectors"
+)
 
 
 class BundleError(ValueError):
@@ -69,13 +71,18 @@ def _legacy_meta(z) -> dict:
     return {
         "format": int(z["format"]) if "format" in z else 1,
         "kind": kind,
-        "config": {"kind": kind, "size": int(z["size"]), "seed": 42,
-                   **({"budget": int(len(z["bank"]))} if kind == "patch-v1" else {})},
+        "config": {
+            "kind": kind,
+            "size": int(z["size"]),
+            "seed": 42,
+            **({"budget": int(len(z["bank"]))} if kind == "patch-v1" else {}),
+        },
         "size": int(z["size"]),
         "threshold": float(z["threshold"]),
         "calibration": {"rule": "percentile95-legacy", "threshold": float(z["threshold"])},
-        "backbone": None if kind == "pixel" else {"weights": features.RESNET18_FILE,
-                                                   "sha256": features.RESNET18_SHA256, "smoke_test_only": False},
+        "backbone": None
+        if kind == "pixel"
+        else {"weights": features.RESNET18_FILE, "sha256": features.RESNET18_SHA256, "smoke_test_only": False},
         "revision": str(z["revision"]) if "revision" in z else None,
         "legacy": True,
     }
@@ -98,7 +105,7 @@ def load(path: Path, weights: str | None = None, backend: str = "torch", onnx_pa
         if meta.get("legacy"):
             arrays = {"mean" if kind == "pixel" else "bank": z["bank"]}
         else:
-            arrays = {k[len("state/"):]: z[k] for k in z.files if k.startswith("state/")}
+            arrays = {k[len("state/") :]: z[k] for k in z.files if k.startswith("state/")}
     if det.needs_backbone:
         prov = meta.get("backbone") or {}
         if prov.get("smoke_test_only"):

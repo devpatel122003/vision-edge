@@ -65,6 +65,7 @@ def label(img: np.ndarray, text: str, scale: float = 0.4) -> np.ndarray:
     """Write a caption on a dark strip below an image (used for static figures)."""
     img = to_u8(img)
     strip = np.full((int(22 * scale / 0.4), img.shape[1], 3), 20, np.uint8)
-    cv2.putText(strip, text, (4, int(15 * scale / 0.4)), cv2.FONT_HERSHEY_SIMPLEX, scale, (235, 235, 235), 1,
-                cv2.LINE_AA)
+    cv2.putText(
+        strip, text, (4, int(15 * scale / 0.4)), cv2.FONT_HERSHEY_SIMPLEX, scale, (235, 235, 235), 1, cv2.LINE_AA
+    )
     return np.vstack([img, strip])

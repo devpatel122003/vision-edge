@@ -33,7 +33,7 @@ def test_v2_masks_lie_on_the_part(v2_small):
 def test_shift_varies_one_factor(tmp_path):
     out = synthetic.generate_shift(tmp_path, "rotation", n_good=3, n_scratch=3)
     assert [name for name, _ in out] == [n for n, _ in synthetic.SHIFT_LEVELS["rotation"]]
-    for name, folder in out:
+    for _name, folder in out:
         rec = json.loads((folder / "synthetic_params.json").read_text())
         angles = {v["angle"] for v in rec["images"].values()}
         assert len(angles) == 1  # the varied factor is fixed at its level

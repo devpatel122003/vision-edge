@@ -17,7 +17,7 @@ The threshold is deliberately not part of a detector: it comes from
 from __future__ import annotations
 
 import time
-from typing import Iterable
+from collections.abc import Iterable
 
 import cv2
 import numpy as np
@@ -78,7 +78,7 @@ class Detector:
         return self.embedder(x)
 
     # -- contract --------------------------------------------------------
-    def fit(self, batches: Iterable[np.ndarray]) -> "Detector":
+    def fit(self, batches: Iterable[np.ndarray]) -> Detector:
         raise NotImplementedError
 
     def _raw_maps(self, x: np.ndarray, t: dict) -> np.ndarray:
@@ -103,7 +103,7 @@ class Detector:
     def state(self) -> dict[str, np.ndarray]:
         raise NotImplementedError
 
-    def load_state(self, arrays: dict[str, np.ndarray]) -> "Detector":
+    def load_state(self, arrays: dict[str, np.ndarray]) -> Detector:
         raise NotImplementedError
 
     def bank_bytes(self) -> int:

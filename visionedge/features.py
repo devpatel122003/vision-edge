@@ -77,7 +77,12 @@ def threads() -> int:
 
 
 def load_resnet18(weights: str | None, random_init_seed: int | None = None):
-    """Return (resnet18 module in eval mode, provenance dict)."""
+    """Return (resnet18 module in eval mode, provenance dict).
+
+    The weight file is checked before torch is imported so a missing file
+    gives download instructions even on a core-only install.
+    """
+    path = None if random_init_seed is not None else check_weights(weights)
     require_torch()
     import torch
     import torchvision
@@ -86,10 +91,8 @@ def load_resnet18(weights: str | None, random_init_seed: int | None = None):
     if random_init_seed is not None:
         torch.manual_seed(random_init_seed)
         net = torchvision.models.resnet18()
-        prov = {"weights": f"random-init seed {random_init_seed}", "sha256": None,
-                "smoke_test_only": True}
+        prov = {"weights": f"random-init seed {random_init_seed}", "sha256": None, "smoke_test_only": True}
     else:
-        path = check_weights(weights)
         net = torchvision.models.resnet18()
         net.load_state_dict(torch.load(path, map_location="cpu", weights_only=True))
         prov = {"weights": RESNET18_FILE, "sha256": RESNET18_SHA256, "smoke_test_only": False}
@@ -167,12 +170,21 @@ def export_onnx(net, path: Path, size: int, opset: int = 17) -> dict:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.onnx.export(
-        net, torch.zeros(1, 3, size, size), str(path), input_names=["images"],
-        output_names=["features"], dynamic_axes={"images": {0: "batch"}, "features": {0: "batch"}},
-        opset_version=opset, dynamo=False,
+        net,
+        torch.zeros(1, 3, size, size),
+        str(path),
+        input_names=["images"],
+        output_names=["features"],
+        dynamic_axes={"images": {0: "batch"}, "features": {0: "batch"}},
+        opset_version=opset,
+        dynamo=False,
     )
-    return {"path": str(path), "opset": opset, "input": [None, 3, size, size],
-            "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    return {
+        "path": str(path),
+        "opset": opset,
+        "input": [None, 3, size, size],
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
 
 
 def onnx_session(path: Path):

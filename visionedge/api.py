@@ -32,7 +32,6 @@ API_LIMITS = imageio.Limits(max_bytes=MAX_FILE_BYTES, max_pixels=4_000_000, min_
 def create_app(engine: Engine, max_concurrent: int = 2):
     from fastapi import FastAPI, File, HTTPException, Request, UploadFile
     from fastapi.responses import JSONResponse
-
     from starlette.formparsers import MultiPartParser
 
     # Keep each upload in memory (Starlette would otherwise spool parts over 1 MB to a temp file).
@@ -74,8 +73,7 @@ def create_app(engine: Engine, max_concurrent: int = 2):
             r = engine.run_bytes(blobs)
         finally:
             slots.release()
-        out = {"model": engine.version, "timings_ms": r.timings,
-               "results": r.rows([f.filename for f in files])}
+        out = {"model": engine.version, "timings_ms": r.timings, "results": r.rows([f.filename for f in files])}
         if heatmap:
             vmax = max(float(r.maps.max()), engine.threshold, 1e-8)
             for row, m in zip(out["results"], r.maps):
@@ -90,5 +88,6 @@ def create_app(engine: Engine, max_concurrent: int = 2):
 def serve(bundle: Path, weights: str | None, host: str, port: int) -> None:
     import uvicorn
 
-    uvicorn.run(create_app(Engine(bundle, weights=weights)), host=host, port=port,
-                limit_concurrency=16, timeout_keep_alive=5)
+    uvicorn.run(
+        create_app(Engine(bundle, weights=weights)), host=host, port=port, limit_concurrency=16, timeout_keep_alive=5
+    )

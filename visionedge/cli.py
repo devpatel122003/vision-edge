@@ -22,8 +22,12 @@ from . import bundle, data, features, imageio, synthetic
 
 def _common(p):
     p.add_argument("--weights", help=f"path to {features.RESNET18_FILE} (or set VISIONEDGE_WEIGHTS)")
-    p.add_argument("--random-backbone", type=int, metavar="SEED",
-                   help="random-init backbone; smoke tests only, results are not meaningful")
+    p.add_argument(
+        "--random-backbone",
+        type=int,
+        metavar="SEED",
+        help="random-init backbone; smoke tests only, results are not meaningful",
+    )
     p.add_argument("--size", type=int, default=128)
     p.add_argument("--seed", type=int, default=7)
 
@@ -32,8 +36,9 @@ def _dataset(args) -> data.Dataset:
     if args.visa:
         return data.load_visa(Path(args.visa), args.category, seed=args.seed)
     policy = "legacy-v1" if args.legacy_split else "hash"
-    return data.load_folder(Path(args.data), category=args.category, split_policy=policy,
-                            val_fraction=args.val_fraction, seed=args.seed)
+    return data.load_folder(
+        Path(args.data), category=args.category, split_policy=policy, val_fraction=args.val_fraction, seed=args.seed
+    )
 
 
 def _data_args(p):
@@ -45,8 +50,9 @@ def _data_args(p):
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m visionedge", description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        prog="python -m visionedge", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     g = sub.add_parser("generate")
@@ -95,8 +101,11 @@ def main(argv=None) -> int:
         q = sub.add_parser(name)
         _common(q)
         q.add_argument("--root", default="runs", help="parent folder for the run directory")
-        q.add_argument("--detectors", nargs="+", default=["pixel", "patch-v1", "patchcore", "patchcore-ref",
-                                                           "padim", "autoencoder"])
+        q.add_argument(
+            "--detectors",
+            nargs="+",
+            default=["pixel", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder"],
+        )
         q.add_argument("--alpha", type=float, default=0.05)
         q.add_argument("--n-boot", type=int, default=1000)
         q.add_argument("--mlflow", action="store_true", help="also log the run to MLflow if installed")
@@ -127,7 +136,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     try:
         return _dispatch(a)
-    except (data.DataError, bundle.BundleError, features.WeightsError, imageio.ImageError) as exc:
+    except (data.DataError, bundle.BundleError, features.WeightsError, imageio.ImageError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
@@ -150,11 +159,26 @@ def _dispatch(a) -> int:
         ds = _dataset(a)
         print(json.dumps(data.validate(ds)))
         cfg = {"budget": a.budget} if a.budget else {}
-        det, cal = pipeline.fit(ds, a.detector, size=a.size, weights=a.weights,
-                                random_init_seed=a.random_backbone, rule=a.rule, alpha=a.alpha, **cfg)
+        det, cal = pipeline.fit(
+            ds,
+            a.detector,
+            size=a.size,
+            weights=a.weights,
+            random_init_seed=a.random_backbone,
+            rule=a.rule,
+            alpha=a.alpha,
+            **cfg,
+        )
         meta = pipeline.save(a.out, det, cal, ds)
-        print(json.dumps({"bundle": str(a.out), "threshold": meta["threshold"], "calibration":
-                          {k: v for k, v in cal.items() if k != "val_scores"}}))
+        print(
+            json.dumps(
+                {
+                    "bundle": str(a.out),
+                    "threshold": meta["threshold"],
+                    "calibration": {k: v for k, v in cal.items() if k != "val_scores"},
+                }
+            )
+        )
         return 0
     if a.cmd == "evaluate":
         from .inference import Engine
@@ -187,8 +211,12 @@ def _dispatch(a) -> int:
     if a.cmd in ("quality", "calibration", "shift", "bench"):
         from . import bench, studies
 
-        fn = {"quality": studies.quality, "calibration": studies.calibration_study,
-              "shift": studies.shift_study, "bench": bench.run}[a.cmd]
+        fn = {
+            "quality": studies.quality,
+            "calibration": studies.calibration_study,
+            "shift": studies.shift_study,
+            "bench": bench.run,
+        }[a.cmd]
         out = fn(a)
         print(f"run directory: {out}")
         if a.mlflow:

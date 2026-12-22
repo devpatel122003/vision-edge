@@ -8,14 +8,19 @@ import json
 
 import numpy as np
 import pytest
-
 from conftest import HAS_ANOMALIB, needs_torch
+
 from visionedge import bundle, data, detectors, features, pipeline
 from visionedge.inference import Engine
 
 KINDS = ["pixel", "patch-v1", "patchcore", "padim", "autoencoder"]
-CFG = {"patch-v1": {"budget": 64, "seed": 42}, "patchcore": {"budget": 64}, "padim": {"dims": 20},
-       "autoencoder": {"epochs": 2}, "patchcore-ref": {"budget": 64}}
+CFG = {
+    "patch-v1": {"budget": 64, "seed": 42},
+    "patchcore": {"budget": 64},
+    "padim": {"dims": 20},
+    "autoencoder": {"epochs": 2},
+    "patchcore-ref": {"budget": 64},
+}
 
 
 @pytest.fixture(scope="module")
@@ -26,8 +31,9 @@ def ds(v2_small):
 
 
 def _fit(ds, kind):
-    return pipeline.fit(ds, kind, random_init_seed=0 if kind not in ("pixel", "autoencoder") else None,
-                        **CFG.get(kind, {}))
+    return pipeline.fit(
+        ds, kind, random_init_seed=0 if kind not in ("pixel", "autoencoder") else None, **CFG.get(kind, {})
+    )
 
 
 @needs_torch
@@ -43,8 +49,17 @@ def test_round_trip(ds, kind, tmp_path):
     eng = Engine(tmp_path / f"{kind}.npz")
     np.testing.assert_allclose(eng.run_arrays(x).scores, scores, rtol=1e-5, atol=1e-6)
     assert eng.version["smoke_test_only"] == (kind not in ("pixel", "autoencoder"))
-    for key in ("seed", "size", "preprocess", "device", "threshold", "calibration", "dataset_version",
-                "code_version", "describe"):
+    for key in (
+        "seed",
+        "size",
+        "preprocess",
+        "device",
+        "threshold",
+        "calibration",
+        "dataset_version",
+        "code_version",
+        "describe",
+    ):
         assert key in meta
 
 
@@ -94,9 +109,11 @@ def test_bundle_needs_matching_weights(ds, tmp_path):
     with np.load(tmp_path / "p.npz") as z:
         meta = json.loads(str(z["__meta__"]))
         arrays = {k: z[k] for k in z.files if k != "__meta__"}
-    meta.update(kind="patch-v1", config={"kind": "patch-v1", "size": 128, "seed": 42, "budget": 4},
-                backbone={"weights": features.RESNET18_FILE, "sha256": features.RESNET18_SHA256,
-                          "smoke_test_only": False})
+    meta.update(
+        kind="patch-v1",
+        config={"kind": "patch-v1", "size": 128, "seed": 42, "budget": 4},
+        backbone={"weights": features.RESNET18_FILE, "sha256": features.RESNET18_SHA256, "smoke_test_only": False},
+    )
     np.savez(tmp_path / "fake.npz", __meta__=np.array(json.dumps(meta)), **arrays)
     with pytest.raises(bundle.BundleError, match="curl -L"):
         bundle.load(tmp_path / "fake.npz", weights=str(tmp_path / "missing.pth"))

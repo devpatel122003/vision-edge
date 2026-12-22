@@ -17,14 +17,21 @@ def _net(width: int):
 
     w = width
     return nn.Sequential(
-        nn.Conv2d(3, w, 4, 2, 1), nn.ReLU(),
-        nn.Conv2d(w, 2 * w, 4, 2, 1), nn.ReLU(),
-        nn.Conv2d(2 * w, 4 * w, 4, 2, 1), nn.ReLU(),
+        nn.Conv2d(3, w, 4, 2, 1),
+        nn.ReLU(),
+        nn.Conv2d(w, 2 * w, 4, 2, 1),
+        nn.ReLU(),
+        nn.Conv2d(2 * w, 4 * w, 4, 2, 1),
+        nn.ReLU(),
         nn.Conv2d(4 * w, 32, 1),  # bottleneck: 32 channels at 1/8 resolution
-        nn.ConvTranspose2d(32, 4 * w, 1), nn.ReLU(),
-        nn.ConvTranspose2d(4 * w, 2 * w, 4, 2, 1), nn.ReLU(),
-        nn.ConvTranspose2d(2 * w, w, 4, 2, 1), nn.ReLU(),
-        nn.ConvTranspose2d(w, 3, 4, 2, 1), nn.Sigmoid(),
+        nn.ConvTranspose2d(32, 4 * w, 1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(4 * w, 2 * w, 4, 2, 1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(2 * w, w, 4, 2, 1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(w, 3, 4, 2, 1),
+        nn.Sigmoid(),
     )
 
 
@@ -33,8 +40,9 @@ class AutoEncoder(Detector):
     needs_torch = True
 
     def __init__(self, size=128, seed=0, epochs=40, batch=16, lr=1e-3, width=16, **cfg):
-        super().__init__(size=size, seed=seed, epochs=int(epochs), batch=int(batch), lr=float(lr),
-                         width=int(width), **cfg)
+        super().__init__(
+            size=size, seed=seed, epochs=int(epochs), batch=int(batch), lr=float(lr), width=int(width), **cfg
+        )
         self.epochs, self.batch, self.lr, self.width = int(epochs), int(batch), float(lr), int(width)
         self._build()
 
@@ -84,8 +92,13 @@ class AutoEncoder(Detector):
             return ((rec - x) ** 2).mean(axis=3)
 
     def describe(self):
-        return {"epochs": self.epochs, "batch": self.batch, "lr": self.lr, "width": self.width,
-                "final_train_loss": (self.losses[-1] if getattr(self, "losses", None) else None)}
+        return {
+            "epochs": self.epochs,
+            "batch": self.batch,
+            "lr": self.lr,
+            "width": self.width,
+            "final_train_loss": (self.losses[-1] if getattr(self, "losses", None) else None),
+        }
 
     def state(self):
         return {k: v.detach().numpy() for k, v in self.net.state_dict().items()}

@@ -22,8 +22,11 @@ from . import features, pipeline
 
 def parity(det, ds, onnx_path: Path, batch: int = 8) -> dict:
     if not det.needs_backbone or det.kind == "patchcore-ref":
-        return {"detector": det.kind, "exported": False,
-                "reason": "no backbone to export" if not det.needs_backbone else "anomalib module not exported"}
+        return {
+            "detector": det.kind,
+            "exported": False,
+            "reason": "no backbone to export" if not det.needs_backbone else "anomalib module not exported",
+        }
     rec = features.export_onnx(det.torch_net, Path(onnx_path), det.size)
     onnx_det = copy.copy(det)
     onnx_det.embedder = features.Embedder(features.onnx_session(onnx_path), "onnx")
@@ -40,9 +43,15 @@ def parity(det, ds, onnx_path: Path, batch: int = 8) -> dict:
         disagree += int(np.sum((st > det.threshold) != (so > det.threshold)))
         peak_same += int(sum(np.argmax(a) == np.argmax(b) for a, b in zip(mt, mo)))
     return {
-        "detector": det.kind, "exported": True, "onnx": rec, "n_images": len(paths),
-        "max_feature_error": max(feat_err), "mean_feature_error": float(np.mean(feat_mean)),
-        "max_heatmap_error": max(map_err), "heatmap_peak_same_pixel": peak_same,
-        "max_score_change": max(score_err), "classification_disagreements": disagree,
+        "detector": det.kind,
+        "exported": True,
+        "onnx": rec,
+        "n_images": len(paths),
+        "max_feature_error": max(feat_err),
+        "mean_feature_error": float(np.mean(feat_mean)),
+        "max_heatmap_error": max(map_err),
+        "heatmap_peak_same_pixel": peak_same,
+        "max_score_change": max(score_err),
+        "classification_disagreements": disagree,
         "unsupported_operations": [],
     }

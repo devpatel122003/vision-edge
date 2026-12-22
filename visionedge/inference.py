@@ -32,13 +32,21 @@ class Result:
 
     def rows(self, names=None) -> list[dict]:
         names = names or [str(i) for i in range(len(self.scores))]
-        return [{"name": n, "score": float(s), "threshold": self.threshold, "anomalous": bool(f)}
-                for n, s, f in zip(names, self.scores, self.flagged)]
+        return [
+            {"name": n, "score": float(s), "threshold": self.threshold, "anomalous": bool(f)}
+            for n, s, f in zip(names, self.scores, self.flagged)
+        ]
 
 
 class Engine:
-    def __init__(self, bundle_path: Path, weights: str | None = None, backend: str = "torch",
-                 onnx_path=None, limits: imageio.Limits = imageio.DEFAULT_LIMITS):
+    def __init__(
+        self,
+        bundle_path: Path,
+        weights: str | None = None,
+        backend: str = "torch",
+        onnx_path=None,
+        limits: imageio.Limits = imageio.DEFAULT_LIMITS,
+    ):
         self.detector, self.meta = bundle.load(bundle_path, weights=weights, backend=backend, onnx_path=onnx_path)
         self.size = self.detector.size
         self.threshold = float(self.meta["threshold"])

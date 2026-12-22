@@ -5,7 +5,6 @@ import shutil
 import types
 
 import pytest
-
 from conftest import ROOT, needs_torch
 
 
@@ -70,8 +69,16 @@ def test_viewer_empty_state(in_tmp):
 def test_bench_smoke(in_tmp, monkeypatch):
     from visionedge import bench
 
-    args = types.SimpleNamespace(profile="smoke", repeats=2, root=str(in_tmp / "runs"), seed=1, weights=None,
-                                 random_backbone=0, threads=1, timeout=300)
+    args = types.SimpleNamespace(
+        profile="smoke",
+        repeats=2,
+        root=str(in_tmp / "runs"),
+        seed=1,
+        weights=None,
+        random_backbone=0,
+        threads=1,
+        timeout=300,
+    )
     monkeypatch.setitem(bench.PROFILES, "smoke", (("pixel",), (64,), (16,), (1, 8), 2, 4))
     out = bench.run(args)
     rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
@@ -89,10 +96,23 @@ def test_bench_smoke(in_tmp, monkeypatch):
 def test_quality_study_records_skips(in_tmp):
     from visionedge import studies
 
-    args = types.SimpleNamespace(root=str(in_tmp / "runs"), seed=1, size=64, workdir=None, synthetic=["v1"],
-                                 mvtec=None, mvtec_categories=[], visa=None, visa_categories=[],
-                                 detectors=["pixel", "patch-v1"], weights=None, random_backbone=None,
-                                 alpha=0.05, n_boot=20, conformal_v1=False)
+    args = types.SimpleNamespace(
+        root=str(in_tmp / "runs"),
+        seed=1,
+        size=64,
+        workdir=None,
+        synthetic=["v1"],
+        mvtec=None,
+        mvtec_categories=[],
+        visa=None,
+        visa_categories=[],
+        detectors=["pixel", "patch-v1"],
+        weights=None,
+        random_backbone=None,
+        alpha=0.05,
+        n_boot=20,
+        conformal_v1=False,
+    )
     out = studies.quality(args)
     rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
     assert rows[0]["detector"] == "pixel" and rows[1]["skipped"] == "pretrained ResNet-18 weights not supplied"

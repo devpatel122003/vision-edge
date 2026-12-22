@@ -29,9 +29,17 @@ def build(kind: str, size: int = 128, weights: str | None = None, random_init_se
     return det
 
 
-def fit(ds: data.Dataset, kind: str, size: int = 128, weights: str | None = None,
-        random_init_seed: int | None = None, batch: int = 8, rule: str = "conformal",
-        alpha: float = 0.05, **cfg):
+def fit(
+    ds: data.Dataset,
+    kind: str,
+    size: int = 128,
+    weights: str | None = None,
+    random_init_seed: int | None = None,
+    batch: int = 8,
+    rule: str = "conformal",
+    alpha: float = 0.05,
+    **cfg,
+):
     """Fit on the train split, calibrate on the val split. Test data is never read here."""
     det = build(kind, size, weights, random_init_seed, **cfg)
     t0 = time.perf_counter()
@@ -46,9 +54,18 @@ def fit(ds: data.Dataset, kind: str, size: int = 128, weights: str | None = None
 
 
 def save(path: Path, det, cal: dict, ds: data.Dataset, extra: dict | None = None) -> dict:
-    return bundle.save(path, det, cal, {"dataset": ds.name, "dataset_version": ds.version,
-                                        "split_policy": ds.split_policy,
-                                        "fit_seconds": getattr(det, "fit_seconds", None), **(extra or {})})
+    return bundle.save(
+        path,
+        det,
+        cal,
+        {
+            "dataset": ds.name,
+            "dataset_version": ds.version,
+            "split_policy": ds.split_policy,
+            "fit_seconds": getattr(det, "fit_seconds", None),
+            **(extra or {}),
+        },
+    )
 
 
 def engine_from(det, meta: dict) -> Engine:
@@ -75,8 +92,9 @@ def summarise_times(times: list[dict], n_images: int) -> dict:
     }
 
 
-def evaluate(engine: Engine, ds: data.Dataset, batch: int = 8, n_boot: int = 1000,
-             keep_maps: bool = False, warmup: bool = True) -> dict:
+def evaluate(
+    engine: Engine, ds: data.Dataset, batch: int = 8, n_boot: int = 1000, keep_maps: bool = False, warmup: bool = True
+) -> dict:
     test = ds.split("test")
     paths = [s.abspath(ds.root) for s in test]
     labels = np.array([s.label for s in test])

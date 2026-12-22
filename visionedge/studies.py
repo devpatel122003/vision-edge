@@ -79,17 +79,35 @@ def quality(args) -> Path:
                 run.log({"dataset": ds.name, "detector": kind, "skipped": reason})
                 continue
             cfg = dict(DETECTOR_CFG.get(kind, {}))
-            det, cal = pipeline.fit(ds, kind, size=args.size, weights=args.weights,
-                                    random_init_seed=args.random_backbone, rule=rule, alpha=args.alpha, **cfg)
+            det, cal = pipeline.fit(
+                ds,
+                kind,
+                size=args.size,
+                weights=args.weights,
+                random_init_seed=args.random_backbone,
+                rule=rule,
+                alpha=args.alpha,
+                **cfg,
+            )
             bpath = run.dir / "_bundles" / f"{ds.name}-{kind}.npz"
             meta = pipeline.save(bpath, det, cal, ds)
             row = pipeline.evaluate(pipeline.engine_from(det, meta), ds, batch=8, n_boot=args.n_boot)
-            row.update({"calibration": {k: v for k, v in cal.items() if k != "val_scores"},
-                        "config": meta["config"], "describe": meta["describe"], "backbone": meta["backbone"],
-                        "fit_seconds": meta["fit_seconds"]})
+            row.update(
+                {
+                    "calibration": {k: v for k, v in cal.items() if k != "val_scores"},
+                    "config": meta["config"],
+                    "describe": meta["describe"],
+                    "backbone": meta["backbone"],
+                    "fit_seconds": meta["fit_seconds"],
+                }
+            )
             run.log(row)
-            print(json.dumps({k: row[k] for k in ("dataset", "detector", "image_auroc", "pixel_auroc", "fp", "fn",
-                                                     "threshold")}), flush=True)
+            print(
+                json.dumps(
+                    {k: row[k] for k in ("dataset", "detector", "image_auroc", "pixel_auroc", "fp", "fn", "threshold")}
+                ),
+                flush=True,
+            )
     run.checks(checks)
     return run.dir
 
@@ -112,8 +130,14 @@ def calibration_study(args) -> Path:
         if reason:
             run.log({"detector": kind, "skipped": reason})
             continue
-        det, cal = pipeline.fit(ds, kind, size=args.size, weights=args.weights,
-                                random_init_seed=args.random_backbone, **DETECTOR_CFG.get(kind, {}))
+        det, cal = pipeline.fit(
+            ds,
+            kind,
+            size=args.size,
+            weights=args.weights,
+            random_init_seed=args.random_backbone,
+            **DETECTOR_CFG.get(kind, {}),
+        )
         pool = np.array(cal["val_scores"])
         meta = pipeline.save(run.dir / "_bundles" / f"{kind}.npz", det, cal, ds)
         ev = pipeline.evaluate(pipeline.engine_from(det, meta), ds, n_boot=0, keep_maps=True)
@@ -130,12 +154,25 @@ def calibration_study(args) -> Path:
                     frr.append(c["false_rejection_rate"])
                     rec.append(c["recall"])
                 c0 = calibration.calibrate(pool[:n], rule=rule, alpha=args.alpha)
-                run.log({"detector": kind, "n_cal": n, "rule": rule, "draws": args.draws, "pool": len(pool),
-                         "n_test_normal": int((y == 0).sum()), "n_test_anomalous": int(y.sum()),
-                         "frr_mean": float(np.mean(frr)), "frr_p5": float(np.percentile(frr, 5)),
-                         "frr_p95": float(np.percentile(frr, 95)), "recall_mean": float(np.mean(rec)),
-                         "recall_p5": float(np.percentile(rec, 5)), "recall_p95": float(np.percentile(rec, 95)),
-                         "expected_frr": c0["expected_frr"], "warning": c0["warning"]})
+                run.log(
+                    {
+                        "detector": kind,
+                        "n_cal": n,
+                        "rule": rule,
+                        "draws": args.draws,
+                        "pool": len(pool),
+                        "n_test_normal": int((y == 0).sum()),
+                        "n_test_anomalous": int(y.sum()),
+                        "frr_mean": float(np.mean(frr)),
+                        "frr_p5": float(np.percentile(frr, 5)),
+                        "frr_p95": float(np.percentile(frr, 95)),
+                        "recall_mean": float(np.mean(rec)),
+                        "recall_p5": float(np.percentile(rec, 5)),
+                        "recall_p95": float(np.percentile(rec, 95)),
+                        "expected_frr": c0["expected_frr"],
+                        "warning": c0["warning"],
+                    }
+                )
         print(f"calibration study: {kind} done", flush=True)
     run.checks({"pool_disjoint_from_train": True, "test_labels_used_for_threshold": False})
     return run.dir
@@ -154,20 +191,40 @@ def shift_study(args) -> Path:
         if reason:
             run.log({"detector": kind, "skipped": reason})
             continue
-        det, cal = pipeline.fit(ds, kind, size=args.size, weights=args.weights,
-                                random_init_seed=args.random_backbone, **DETECTOR_CFG.get(kind, {}))
+        det, cal = pipeline.fit(
+            ds,
+            kind,
+            size=args.size,
+            weights=args.weights,
+            random_init_seed=args.random_backbone,
+            **DETECTOR_CFG.get(kind, {}),
+        )
         meta = pipeline.save(run.dir / "_bundles" / f"{kind}.npz", det, cal, ds)
         fitted[kind] = pipeline.engine_from(det, meta)
     for factor in args.factors:
-        for level, folder in synthetic.generate_shift(work / "shift", factor, seed=args.seed + 100,
-                                                      n_good=args.n_shift, n_scratch=args.n_shift):
+        for level, folder in synthetic.generate_shift(
+            work / "shift", factor, seed=args.seed + 100, n_good=args.n_shift, n_scratch=args.n_shift
+        ):
             tds = data.load_folder(folder, category=f"{factor}", split_policy="hash")
-            for kind, eng in fitted.items():
+            for eng in fitted.values():
                 row = pipeline.evaluate(eng, tds, batch=8, n_boot=args.n_boot, warmup=False)
-                keep = ("detector", "threshold", "image_auroc", "pixel_auroc", "tp", "fp", "tn", "fn",
-                        "n_normal", "n_anomalous", "false_rejection_rate", "recall", "precision", "bootstrap")
-                run.log({"factor": factor, "level": level, "dataset_version": tds.version,
-                         **{k: row[k] for k in keep}})
+                keep = (
+                    "detector",
+                    "threshold",
+                    "image_auroc",
+                    "pixel_auroc",
+                    "tp",
+                    "fp",
+                    "tn",
+                    "fn",
+                    "n_normal",
+                    "n_anomalous",
+                    "false_rejection_rate",
+                    "recall",
+                    "precision",
+                    "bootstrap",
+                )
+                run.log({"factor": factor, "level": level, "dataset_version": tds.version, **{k: row[k] for k in keep}})
             print(f"shift {factor} {level} done", flush=True)
     run.checks({"one_factor_at_a_time": True, "thresholds_frozen_from_nominal_val": True})
     return run.dir

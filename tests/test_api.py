@@ -33,7 +33,9 @@ def test_health_reports_model_version(client):
 
 def test_score_files(client):
     c, root = client
-    files = [("files", (p.name, p.read_bytes(), "image/png")) for p in sorted((root / "test/scratch").glob("*.png"))[:2]]
+    files = [
+        ("files", (p.name, p.read_bytes(), "image/png")) for p in sorted((root / "test/scratch").glob("*.png"))[:2]
+    ]
     r = c.post("/v1/score?heatmap=true", files=files)
     assert r.status_code == 200, r.text
     body = r.json()
@@ -43,10 +45,13 @@ def test_score_files(client):
     assert set(body["timings_ms"]) >= {"decode", "transform", "search", "post"}
 
 
-@pytest.mark.parametrize("payload,status,needle", [
-    (b"not an image", 422, "readable"),
-    (png((8, 8, 3)), 422, "each side"),
-])
+@pytest.mark.parametrize(
+    "payload,status,needle",
+    [
+        (b"not an image", 422, "readable"),
+        (png((8, 8, 3)), 422, "each side"),
+    ],
+)
 def test_rejects_bad_images(client, payload, status, needle):
     c, _ = client
     r = c.post("/v1/score", files=[("files", ("x.png", payload, "image/png"))])
@@ -68,8 +73,11 @@ def test_rejects_oversized_file(client):
 
 def test_rejects_oversized_body(client):
     c, _ = client
-    r = c.post("/v1/score", content=b"x", headers={"content-length": str(api.MAX_BODY_BYTES + 1),
-                                                     "content-type": "multipart/form-data; boundary=x"})
+    r = c.post(
+        "/v1/score",
+        content=b"x",
+        headers={"content-length": str(api.MAX_BODY_BYTES + 1), "content-type": "multipart/form-data; boundary=x"},
+    )
     assert r.status_code == 413
 
 
@@ -79,7 +87,9 @@ def test_busy_returns_503(client):
     # take the only slot, then call: the endpoint must refuse instead of queueing unboundedly
     for route in app.routes:
         if getattr(route, "path", "") == "/v1/score":
-            sem = [cell.cell_contents for cell in route.endpoint.__closure__ if hasattr(cell.cell_contents, "acquire")][0]
+            sem = [cell.cell_contents for cell in route.endpoint.__closure__ if hasattr(cell.cell_contents, "acquire")][
+                0
+            ]
     sem.acquire()
     try:
         r = c.post("/v1/score", files=[("files", ("a.png", png(), "image/png"))])

@@ -50,9 +50,7 @@ def generate_v1(root: Path, seed: int = 42) -> Path:
             if split == "test/good" and i == 0:
                 im += 12
             cv2.imwrite(str(root / split / f"{i}.png"), im)
-    (root / "synthetic_params.json").write_text(
-        json.dumps({"generator": "synthetic-v1", "seed": seed}, indent=1)
-    )
+    (root / "synthetic_params.json").write_text(json.dumps({"generator": "synthetic-v1", "seed": seed}, indent=1))
     return root
 
 
@@ -186,8 +184,7 @@ def generate_v2(
         "severity": asdict(severity),
         "images": {},
     }
-    plan = [("train/good", n_train, None), ("test/good", n_test_good, None),
-            ("test/scratch", n_test_scratch, severity)]
+    plan = [("train/good", n_train, None), ("test/good", n_test_good, None), ("test/scratch", n_test_scratch, severity)]
     for split, n, sev in plan:
         for i in range(n):
             p = draw_params(rng, nuisance, sev, size)
@@ -223,8 +220,13 @@ def generate_shift(
         else:
             nuis, sev = replace(TRAIN_NUISANCE, **change), DEFAULT_SEVERITY
         folder = Path(root) / factor / f"{level}"
-        record = {"generator": "synthetic-v2-shift", "factor": factor, "level": name,
-                  "seed": [seed, level], "images": {}}
+        record = {
+            "generator": "synthetic-v2-shift",
+            "factor": factor,
+            "level": name,
+            "seed": [seed, level],
+            "images": {},
+        }
         for split, n, s in (("test/good", n_good, None), ("test/scratch", n_scratch, sev)):
             for i in range(n):
                 p = draw_params(rng, nuis, s, size)

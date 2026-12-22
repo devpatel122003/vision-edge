@@ -43,8 +43,9 @@ class ReferencePatchCore(Detector):
         import torch
 
         torch.manual_seed(self.seed)
-        self.model = PatchcoreModel(layers=["layer2", "layer3"], backbone="resnet18",
-                                    pre_trained=False, num_neighbors=self.num_neighbors)
+        self.model = PatchcoreModel(
+            layers=["layer2", "layer3"], backbone="resnet18", pre_trained=False, num_neighbors=self.num_neighbors
+        )
         fx = self.model.feature_extractor.feature_extractor
         sd = {k: v for k, v in resnet.state_dict().items() if not k.startswith("fc.")}
         missing, unexpected = fx.load_state_dict(sd, strict=False)
@@ -86,10 +87,16 @@ class ReferencePatchCore(Detector):
         return out.pred_score.reshape(-1).numpy(), maps, t
 
     def describe(self):
-        return {"implementation": f"anomalib {PINNED} PatchcoreModel", "layers": ["layer2", "layer3"],
-                "coreset": "anomalib KCenterGreedy", "budget": self.budget,
-                "num_neighbors": self.num_neighbors, "train_patches": getattr(self, "n_patches", None),
-                "image_score": "paper re-weighted nearest neighbour", "map": "anomalib blur sigma 4"}
+        return {
+            "implementation": f"anomalib {PINNED} PatchcoreModel",
+            "layers": ["layer2", "layer3"],
+            "coreset": "anomalib KCenterGreedy",
+            "budget": self.budget,
+            "num_neighbors": self.num_neighbors,
+            "train_patches": getattr(self, "n_patches", None),
+            "image_score": "paper re-weighted nearest neighbour",
+            "map": "anomalib blur sigma 4",
+        }
 
     def state(self):
         return {"memory_bank": self.model.memory_bank.numpy()}

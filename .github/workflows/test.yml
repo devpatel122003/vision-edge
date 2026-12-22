@@ -1,17 +1,99 @@
-name: Local fixtures
-'on':
-- push
-- pull_request
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "fast = synthetic CPU suite (default); full = also download ResNet-18 weights and run every study"
+        type: choice
+        options: [fast, full]
+        default: fast
+
 permissions:
   contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TQDM_DISABLE: "1"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  fast:
+    # Deterministic: seeded synthetic data, random-init backbone for code paths, no weight downloads.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-python@v5
-      with:
-        python-version: '3.12'
-    - run: pip install torch==2.16.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
-    - run: python -m pip install -r requirements.txt
-    - run: python -m pytest -q
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - name: Install locked dependencies
+        run: python -m pip install -r requirements-lock.txt
+      - name: Lint and format check
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Unit and integration tests
+        timeout-minutes: 10
+        run: python -m pytest -q
+      - name: Generated docs match committed results
+        run: python -m visionedge report --check
+      - name: Demo smoke test
+        timeout-minutes: 3
+        run: |
+          python inspect_cpu.py
+          test -f artifacts/pixel.npz
+      - name: Benchmark smoke test
+        timeout-minutes: 5
+        run: python -m visionedge bench --profile smoke --random-backbone 0 --root "$RUNNER_TEMP/runs" --threads 2
+
+  full:
+    # Opt-in only (Actions tab > tests > Run workflow > profile: full). Downloads public weights.
+    if: github.event_name == 'workflow_dispatch' && inputs.profile == 'full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+      - name: Install locked dependencies and the pinned reference
+        run: |
+          python -m pip install -r requirements-lock.txt
+          python -m pip install anomalib==2.9.1
+      - name: Download and verify ResNet-18 weights
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/resnet18-f37072fd.pth" https://download.pytorch.org/models/resnet18-f37072fd.pth
+          echo "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec  $RUNNER_TEMP/resnet18-f37072fd.pth" | sha256sum -c -
+      - name: Studies and benchmark
+        timeout-minutes: 100
+        env:
+          W: ${{ runner.temp }}/resnet18-f37072fd.pth
+          OUT: ${{ runner.temp }}/runs
+        run: |
+          python -m visionedge quality --weights "$W" --root "$OUT"
+          python -m visionedge calibration --weights "$W" --root "$OUT"
+          python -m visionedge shift --weights "$W" --root "$OUT"
+          python -m visionedge bench --profile full --weights "$W" --root "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-profile-runs
+          path: |
+            ${{ runner.temp }}/runs/**/meta.json
+            ${{ runner.temp }}/runs/**/results.jsonl
+            ${{ runner.temp }}/runs/**/checks.json
+          retention-days: 14
