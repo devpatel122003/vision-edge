@@ -56,19 +56,21 @@ resamples of test images, stratified by label.
 | data | detector | image AUROC [95% CI] | pixel AUROC | TP/FP/TN/FN | recall | false rejection | threshold rule |
 |---|---|---|---|---|---|---|---|
 | synthetic-v1 | pixel | 1.000 [1.000, 1.000] | 1.000 | 10/1/9/0 | 100.0% | 10.0% | percentile95-legacy (n=6) |
+| synthetic-v1 | pixel-aligned | 1.000 [1.000, 1.000] | 1.000 | 10/1/9/0 | 100.0% | 10.0% | percentile95-legacy (n=6) |
 | synthetic-v1 | patch-v1 | 1.000 [1.000, 1.000] | 0.993 | 10/2/8/0 | 100.0% | 20.0% | percentile95-legacy (n=6) |
 | synthetic-v1 | patchcore | 1.000 [1.000, 1.000] | 0.990 | 10/3/7/0 | 100.0% | 30.0% | percentile95-legacy (n=6) |
 | synthetic-v1 | patchcore-ref | 1.000 [1.000, 1.000] | 0.989 | 10/2/8/0 | 100.0% | 20.0% | percentile95-legacy (n=6) |
 | synthetic-v1 | padim | 1.000 [1.000, 1.000] | 0.991 | 10/1/9/0 | 100.0% | 10.0% | percentile95-legacy (n=6) |
 | synthetic-v1 | autoencoder | 1.000 [1.000, 1.000] | 1.000 | 10/1/9/0 | 100.0% | 10.0% | percentile95-legacy (n=6) |
 | synthetic-v2 | pixel | 0.717 [0.606, 0.829] | 0.981 | 11/3/37/29 | 27.5% | 7.5% | conformal (n=20) |
+| synthetic-v2 | pixel-aligned | 0.761 [0.651, 0.864] | 0.997 | 18/2/38/22 | 45.0% | 5.0% | conformal (n=20) |
 | synthetic-v2 | patch-v1 | 0.999 [0.996, 1.000] | 0.991 | 39/0/40/1 | 97.5% | 0.0% | conformal (n=20) |
 | synthetic-v2 | patchcore | 1.000 [1.000, 1.000] | 0.989 | 40/1/39/0 | 100.0% | 2.5% | conformal (n=20) |
 | synthetic-v2 | patchcore-ref | 0.999 [0.996, 1.000] | 0.989 | 40/1/39/0 | 100.0% | 2.5% | conformal (n=20) |
 | synthetic-v2 | padim | 1.000 [1.000, 1.000] | 0.994 | 40/2/38/0 | 100.0% | 5.0% | conformal (n=20) |
 | synthetic-v2 | autoencoder | 0.638 [0.513, 0.763] | 0.926 | 10/0/40/30 | 25.0% | 0.0% | conformal (n=20) |
 
-Source: [`benchmarks/20261222T021134Z-quality/results.jsonl`](benchmarks/20261222T021134Z-quality/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+Source: [`benchmarks/20261222T040511Z-quality/results.jsonl`](benchmarks/20261222T040511Z-quality/results.jsonl) · revision `9d2a8c1ded` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: quality -->
 
 Notes on fairness. All backbone detectors use the same torchvision ResNet-18
