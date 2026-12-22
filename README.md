@@ -35,7 +35,6 @@ fools only the pixel baseline.*
 
 Choose a split from [the dataset notes](docs/DATASETS.md) and follow [the usage guide](docs/USAGE.md). Keep the calibration threshold fixed and compare a good part before and after a camera change. Record both scores and whether each crosses the threshold. Recalibrating on the shifted examples would hide the effect being measured. See [the detector walkthrough](docs/HOW_IT_WORKS.md).
 
-
 ## Why this project
 
 Defective parts are rare and varied, so inspection detectors are usually
@@ -174,6 +173,20 @@ python -m streamlit run viewer.py
 This generates synthetic images, fits the pixel baseline and opens the viewer
 at http://localhost:8501. Learned detectors, the API, Docker, tests and the
 commands behind every result are in [docs/USAGE.md](docs/USAGE.md).
+
+## From calibration to a decision
+
+| Step | Implementation | What to keep constant |
+| --- | --- | --- |
+| Prepare images | [Image loading](visionedge/imageio.py) and [data selection](visionedge/data.py) | Split membership and preprocessing |
+| Compute anomaly scores | [Detectors](visionedge/detectors/) | Detector configuration and weights |
+| Set a threshold | [Calibration](visionedge/calibration.py) | Calibration examples and the requested false rejection level |
+| Save and reload | [Bundle handling](visionedge/bundle.py) | Metadata, calibration and backend selection |
+| Apply to a new image | [Inference](visionedge/inference.py) | Input preparation and the saved decision threshold |
+
+Before blaming the detector for a changed prediction, compare the bundle metadata and the raw score. If the score is stable but the decision differs, investigate the threshold. If the score changes, inspect image decoding and feature extraction before recalibrating.
+
+The [detector tests](tests/test_detectors.py) and [data tests](tests/test_data.py) are useful starting points for a local change. The [benchmark record](BENCHMARKS.md) covers the broader evaluation.
 
 ## Documentation
 
