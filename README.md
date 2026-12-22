@@ -340,6 +340,12 @@ ONNX Runtime and the aligned baseline; that run has not been made yet.
 - [docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md): the threshold decision and the rejected alternative
 - [docs/DATASETS.md](docs/DATASETS.md): data sources, licences and download steps
 
+## License
+
+The code is released under the [MIT License](LICENSE). Datasets and
+pretrained weights keep their own licences, listed below; none of them are
+included in this repository.
+
 ## Attribution
 
 - MVTec AD: P. Bergmann et al., "MVTec AD: A Comprehensive Real-World Dataset
