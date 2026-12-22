@@ -47,12 +47,11 @@ published train/test split and reserves calibration images from the normal
 train rows.
 
 The archive (`VisA_20220922.tar`, 1,929,840,640 bytes) unpacks to one folder
-per category plus `LICENSE-DATASET`. Put the split file next to them:
+per category, `LICENSE-DATASET` and `split_csv/` (its `1cls.csv` is identical
+to the one in the spot-diff repository):
 
 ```bash
-mkdir -p /data/VisA && tar -xf VisA_20220922.tar -C /data/VisA LICENSE-DATASET candle capsules pcb1
-mkdir -p /data/VisA/split_csv
-curl -L -o /data/VisA/split_csv/1cls.csv https://raw.githubusercontent.com/amazon-science/spot-diff/main/split_csv/1cls.csv
+mkdir -p /data/VisA && tar -xf VisA_20220922.tar -C /data/VisA
 python -m visionedge quality --weights resnet18-f37072fd.pth --synthetic --visa /data/VisA \
     --visa-categories candle capsules pcb1 --size 224 --label visa --root runs
 ```
