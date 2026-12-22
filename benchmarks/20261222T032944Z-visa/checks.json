@@ -1,0 +1,38 @@
+{
+ "datasets": [
+  {
+   "dataset": "candle",
+   "version": "287bcf16fd807198",
+   "train": 720,
+   "val": 180,
+   "test_normal": 100,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "capsules",
+   "version": "10f7ddd0902449f8",
+   "train": 434,
+   "val": 108,
+   "test_normal": 60,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "pcb1",
+   "version": "2ca3bd2fdfac3924",
+   "train": 723,
+   "val": 181,
+   "test_normal": 100,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  }
+ ],
+ "skipped": []
+}

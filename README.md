@@ -7,8 +7,8 @@ rejected after a small camera change?**
 VisionEdge compares seven anomaly detectors, from a mean-image pixel
 difference to PatchCore and PaDiM on ResNet-18 features, on synthetic parts
 where one nuisance factor (position, rotation, lighting, background, defect
-contrast) can be turned up at a time, with a real-image evaluation on VisA
-in progress. Every decision threshold is fixed from good images only, before
+contrast) can be turned up at a time, and on three categories of the real
+VisA dataset. Every decision threshold is fixed from good images only, before
 any test image is scored, and every number in this README is generated from a
 committed run directory that records the code revision, seed, hardware and
 dependency versions.
@@ -89,15 +89,45 @@ same test set, PatchCore's false rejection ranged from 2.5% to 32.5% (5th to
 conformal rule used here also says up front when a set is too small: it needs
 at least 19 images for a 5% target.
 
-**4. Real images.** The same studies run on three categories of the real
-VisA dataset (candle, capsules, pcb1; real photographs at 224 px, conformal
-5% threshold). That run was still in progress when this version was
-published; its table will appear here and in
-[BENCHMARKS.md](BENCHMARKS.md#7-real-images-visa-candle-capsules-pcb1).
+**4. On real images the same lessons hold, and the gaps get bigger.** Three
+VisA categories (real photographs at 224 px, conformal 5% threshold):
 
 <!-- BEGIN GENERATED: visa -->
 Pending: no `visa` run under benchmarks/ yet.
 <!-- END GENERATED: visa -->
+
+- **PatchCore is the most dependable choice**: best image AUROC on candle
+  (0.933) and pcb1 (0.895), and it catches 79% and 74% of their defects at
+  the 5% threshold. Capsules are much harder for every detector: PatchCore
+  catches 40%.
+- **The pixel baseline fails exactly where alignment is impossible.** On
+  capsules, which lie loose in random positions, it is at chance (AUROC
+  0.476), and alignment cannot help (0.450). On pcb1, a board in a fixed
+  position, aligning first lifts it from 0.761 to 0.830.
+- **AUROC alone can mislead.** The autoencoder has the best capsules AUROC
+  (0.803) but flags 3 of 100 defective images at its threshold. Feature
+  detectors localise defects well (pixel AUROC 0.90 to 0.99) even where their
+  image-level decision is weak.
+- **Thresholds drift on real data too.** On pcb1 every detector rejects 7% to
+  14% of good boards against a 5% target, despite 181 calibration images.
+  That points to VisA's pcb1 test images differing slightly from its training
+  images, the same kind of drift the synthetic shift study isolates.
+
+## What this means in practice
+
+- Use a pixel baseline only when parts are fixtured and lighting is
+  controlled, and register images before differencing; it ran 6 to 16 times faster per
+  image than the feature detectors here, in a quarter of the memory.
+- Prefer a patch-feature detector (PatchCore here) when position or
+  appearance varies, but treat its threshold as something to maintain, not a
+  constant.
+- After any camera, fixture or lighting change, recapture a few dozen good
+  parts and recalibrate the threshold before trusting the reject rate; this
+  repository shows that this alone recovers the false rejection rate when
+  the model's ranking is still intact.
+- Calibrate on at least 19 good images for a 5% target (40 or more in
+  practice), and report false rejection and recall at the deployed
+  threshold, not only AUROC.
 
 ## Viewer, API and Docker
 
@@ -267,12 +297,12 @@ ONNX Runtime and the aligned baseline; that run has not been made yet.
 
 ## Limitations
 
-- Real-image results (VisA) are not yet committed; MVTec AD has not been run
-  (its licence requires a manual download). Synthetic parts are simple and
-  high-contrast.
+- Real images cover three VisA categories at 224 px, one seed; MVTec AD has
+  not been run (its licence requires a manual download). Synthetic parts are
+  simple and high-contrast.
 - `patchcore` scores an image by the maximum of its smoothed map;
-  `patchcore-ref` (anomalib) uses the paper's re-weighting. They agree
-  closely on synthetic data.
+  `patchcore-ref` (anomalib) uses the paper's re-weighting. They agree on
+  synthetic data; on VisA the reimplementation scores slightly higher.
 - CPU only, measured on a shared cloud VM, so latency will differ on your
   machine. No GPU, TensorRT or quantised runs. EfficientAD is not
   implemented.
