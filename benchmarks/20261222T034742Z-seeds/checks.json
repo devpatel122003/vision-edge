@@ -1,0 +1,5 @@
+{
+ "fresh_data_per_seed": true,
+ "detector_seed_follows_data_seed": true,
+ "backbone_fixed": true
+}

@@ -1,0 +1,4 @@
+{
+ "pool_disjoint_from_train": true,
+ "test_labels_used_for_threshold": false
+}

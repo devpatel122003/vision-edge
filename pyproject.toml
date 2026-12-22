@@ -1,0 +1,19 @@
+[project]
+name = "visionedge"
+version = "2.0.0"
+description = "Compare a pixel baseline with PatchCore, PaDiM and an autoencoder for visual anomaly detection on CPU"
+requires-python = ">=3.12"
+readme = "README.md"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["benchmarks", "runs", "artifacts", "synthetic"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E741", "B008", "B023", "B905", "UP031"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]

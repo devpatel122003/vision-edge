@@ -1,0 +1,27 @@
+{
+ "datasets": [
+  {
+   "dataset": "synthetic-v1",
+   "version": "05de06048d91f4e4",
+   "train": 24,
+   "val": 6,
+   "test_normal": 10,
+   "test_anomalous": 10,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  },
+  {
+   "dataset": "synthetic-v2",
+   "version": "05e45efc7bc64d01",
+   "train": 60,
+   "val": 20,
+   "test_normal": 40,
+   "test_anomalous": 40,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  }
+ ],
+ "skipped": []
+}
