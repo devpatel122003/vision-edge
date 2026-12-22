@@ -405,6 +405,7 @@ def blocks(bench: Path) -> dict[str, str]:
     out = {"legacy": legacy_block()}
     for name, study, fn in (
         ("quality", "quality", quality_block),
+        ("visa", "visa", quality_block),
         ("headline", "quality", headline_block),
         ("calibration", "calibration", calibration_block),
         ("shift", "shift", shift_block),

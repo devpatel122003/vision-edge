@@ -64,7 +64,8 @@ def datasets_from_args(args, workdir: Path) -> list[data.Dataset]:
 
 
 def quality(args) -> Path:
-    run = Run("quality", Path(args.root), seed=args.seed, extra={"study": "quality", "size": args.size})
+    label = getattr(args, "label", None) or "quality"
+    run = Run(label, Path(args.root), seed=args.seed, extra={"study": "quality", "size": args.size})
     work = Path(args.workdir) if args.workdir else run.dir / "_data"
     checks = {"datasets": [], "skipped": []}
     for ds in datasets_from_args(args, work):

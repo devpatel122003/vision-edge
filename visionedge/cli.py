@@ -117,6 +117,7 @@ def main(argv=None) -> int:
             q.add_argument("--visa-categories", nargs="*", default=[])
             q.add_argument("--workdir", help="where synthetic data is generated (default: inside the run)")
             q.add_argument("--conformal-v1", action="store_true", help="use the conformal rule on v1 too")
+            q.add_argument("--label", default="quality", help="run directory suffix, e.g. visa for real-data runs")
         if name == "calibration":
             q.add_argument("--sizes", nargs="+", type=int, default=[6, 19, 40])
             q.add_argument("--draws", type=int, default=500)
