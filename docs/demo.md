@@ -10,7 +10,7 @@ is synthetic.
 python -m pip install -r requirements-deep.txt --extra-index-url https://download.pytorch.org/whl/cpu
 curl -L -o resnet18-f37072fd.pth https://download.pytorch.org/models/resnet18-f37072fd.pth
 python inspect_cpu.py --weights resnet18-f37072fd.pth      # pixel.npz and patch-v1.npz in ./artifacts
-VISIONEDGE_WEIGHTS=$PWD/resnet18-f37072fd.pth python -m streamlit run viewer.py
+python -m streamlit run viewer.py   # weights in this folder: the field shows no absolute path
 ```
 
 Browser at 1440 px wide, zoom 100%, system set to reduced motion. Sidebar:

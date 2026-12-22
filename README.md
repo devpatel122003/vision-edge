@@ -82,7 +82,7 @@ SHA-256 checked, never committed):
 python -m pip install -r requirements-deep.txt --extra-index-url https://download.pytorch.org/whl/cpu
 curl -L -o resnet18-f37072fd.pth https://download.pytorch.org/models/resnet18-f37072fd.pth
 python inspect_cpu.py --weights resnet18-f37072fd.pth --export
-VISIONEDGE_WEIGHTS=$PWD/resnet18-f37072fd.pth python -m streamlit run viewer.py
+python -m streamlit run viewer.py   # finds resnet18-f37072fd.pth in this folder
 ```
 
 **Local API** on the same inference path:

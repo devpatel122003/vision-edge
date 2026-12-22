@@ -146,3 +146,20 @@ def test_child_peak_memory_is_not_inherited():
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=ROOT, check=True)
     assert int(out.stdout) < 140_000  # a fresh child does not report the parent's peak
     del big
+
+
+@needs_torch
+def test_viewer_defaults_compare_pixel_with_learned(in_tmp):
+    pytest.importorskip("streamlit")
+    from streamlit.testing.v1 import AppTest
+
+    from visionedge import data, pipeline, synthetic
+
+    ds = data.load_folder(synthetic.generate_v1(in_tmp / "synthetic"), split_policy="legacy-v1")
+    for kind, cfg in (("pixel", {}), ("patch-v1", {"budget": 32, "random_init_seed": 0})):
+        det, cal = pipeline.fit(ds, kind, **cfg)
+        pipeline.save(in_tmp / "artifacts" / f"{kind}.npz", det, cal, ds)
+    shutil.copy(ROOT / "viewer.py", in_tmp / "viewer.py")
+    at = AppTest.from_file(str(in_tmp / "viewer.py"), default_timeout=120).run()
+    assert not at.exception
+    assert "pixel" in at.sidebar.selectbox[0].value and "patch-v1" in at.sidebar.selectbox[1].value

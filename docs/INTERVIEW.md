@@ -46,18 +46,24 @@ because of the threshold, not the ranking."
 
 <!-- Numbers from the latest benchmarks/*-bench-full run; see BENCHMARKS.md section 5. -->
 See the stage breakdown in [BENCHMARKS.md](../BENCHMARKS.md#5-latency-throughput-and-memory).
-What it shows, in words:
+Measured on a shared 4-core cloud VM with 2 threads (batch 1, p50 per image,
+`benchmarks/20261222T*-bench-full`):
 
-- **Pixel baseline**: decode and post-processing dominate; the "model" is a
-  subtraction.
-- **Patch detectors**: the ResNet forward pass ("embed") is the largest
-  stage at 128 px; exact nearest-neighbour search grows with bank size and
-  becomes significant at 4096 patches and 224 px, where each image has 784
-  query patches.
-- **PaDiM**: the Mahalanobis step costs a matrix product per grid position;
-  its memory is the per-position inverse covariance, far larger than a
-  PatchCore bank.
-- **Rendering** the overlay is small next to embedding.
+- **Pixel baseline**: about 1.5 ms at 128 px, split between PNG decode,
+  the subtraction and overlay rendering. Peak memory about 140 MiB.
+- **Patch detectors**: the ResNet forward pass dominates at 128 px (about
+  7 ms of 9 ms for patch-v1, 10 of 14 ms for PatchCore with 1024 patches).
+  Exact nearest-neighbour search grows with the bank: at 224 px with 4096
+  patches it is about 21 ms next to 24 ms of embedding, because each image
+  has 784 query patches. That is the point where approximate search would
+  start to pay.
+- **PaDiM**: comparable latency to PatchCore, but its per-position inverse
+  covariance is about 39 MiB at 128 px and 121 MiB at 224 px, against 6 MiB
+  for a 4096-patch PatchCore bank.
+- **Quality vs bank**: PatchCore at 128 px reaches AUROC 1.0 on v2 from 1024
+  patches; 256 gives 0.984. Going to 224 px more than doubles latency (about
+  2.3x) with no quality gain on this data.
+- **Rendering** the overlay takes about 1 ms or less per image.
 
 ## Cost at 10× load (projection, not measured)
 
@@ -65,6 +71,10 @@ Load is not defined by any real deployment here, so this is arithmetic on
 measured single-machine throughput, assuming the per-image cost stays
 constant and work parallelises across processes:
 
+- Measured single-process rates (2 threads, batch 8): about 100 images/s for
+  PatchCore at 128 px with 1024 patches, about 670 images/s for the pixel
+  baseline. 10x of a hypothetical 100 images/s line would need roughly ten
+  such processes for PatchCore (projection).
 - Throughput scales roughly with cores for the batch path, because each
   request is independent and the model is read-only. Ten times the image
   rate needs about ten times the measured cores, or a smaller model: going
@@ -114,8 +124,9 @@ ID from the normal training images.
 
 **5. Your ONNX export: did it make anything faster?**
 I did not claim that. The export covers only the feature extractor; I
-checked parity on the same images and memory bank (feature error around
-1e-6, no classification disagreements). A speed claim would need the same
+checked parity on the same images and memory bank (max feature error
+between 2.6e-06 and 9.8e-06 across three detectors, zero classification
+disagreements on 100 images). A speed claim would need the same
 timing harness on both backends, which I have not added yet.
 
 ## Resume bullets (drafts, only if you can explain every line)

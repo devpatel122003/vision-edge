@@ -66,7 +66,8 @@ def main() -> int:
         wait(url + "/_stcore/health")
         OUT.mkdir(parents=True, exist_ok=True)
         with sync_playwright() as p:
-            browser = p.chromium.launch()
+            exe = os.environ.get("CHROMIUM_EXECUTABLE")  # optional: reuse an existing Chromium build
+            browser = p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
             for name, viewport, scale in (("viewer-desktop", (1440, 1000), 1), ("viewer-phone", (390, 844), 2)):
                 page = browser.new_page(
                     viewport={"width": viewport[0], "height": viewport[1]},

@@ -89,8 +89,11 @@ for p in bundles:
     m = bundle_meta(str(p), mtime(p))
     labels[f"{p.name} · {m['kind']} · threshold {m['threshold']:.4g}"] = p
 choices = list(labels)
-default_b = [c for c in choices if "patch" in c or "padim" in c][:1]
-model_a = st.sidebar.selectbox("Model A", choices, index=0, help="The detector shown on the left.")
+# Default comparison: the pixel baseline (A) against the first learned detector (B).
+kinds = {c: bundle_meta(str(labels[c]), mtime(labels[c]))["kind"] for c in choices}
+default_a = next((i for i, c in enumerate(choices) if kinds[c] == "pixel"), 0)
+default_b = [c for c in choices if kinds[c] != "pixel" and c != choices[default_a]][:1]
+model_a = st.sidebar.selectbox("Model A", choices, index=default_a, help="The detector shown on the left.")
 model_b = st.sidebar.selectbox(
     "Model B (compare)", ["(none)"] + choices, index=(choices.index(default_b[0]) + 1) if default_b else 0
 )
