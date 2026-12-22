@@ -4,11 +4,11 @@
 detector beat a simple pixel baseline, and why do good parts start getting
 rejected after a small camera change?**
 
-VisionEdge compares seven anomaly detectors, from a mean-image pixel
+VisionEdge compares eight anomaly detectors, from a mean-image pixel
 difference to PatchCore and PaDiM on ResNet-18 features, on synthetic parts
 where one nuisance factor (position, rotation, lighting, background, defect
 contrast) can be turned up at a time, and on all 12 categories of the real
-VisA dataset. Every decision threshold is fixed from good images only, before
+VisA dataset (EfficientAD, which needs long training, on three of them). Every decision threshold is fixed from good images only, before
 any test image is scored, and every number in this README is generated from a
 committed run directory that records the code revision, seed, hardware and
 dependency versions.
@@ -340,9 +340,11 @@ change 1.8e-5 and no decision changed; section 6 of BENCHMARKS.md).
   (image AUROC 0.889 against 0.875 over 12 categories).
 - CPU only, measured on a shared cloud VM, so latency will differ on your
   machine. No GPU, TensorRT or quantised runs.
-- EfficientAD is trained for a small fraction of the paper's 70,000 steps,
-  because a CPU step takes seconds; its results describe that short training,
-  not the method at full budget.
+- EfficientAD is trained for 1,000 of the paper's 70,000 steps, because a CPU
+  step takes seconds. At that budget it scores AUROC 1.000 on synthetic v2
+  but trails PatchCore on candle, capsules and pcb1 (0.586 to 0.816); these
+  numbers describe the short training, not the method
+  ([BENCHMARKS.md section 11](BENCHMARKS.md#11-efficientad-s-with-short-cpu-training)).
 - The autoencoder has a deliberately small, fixed training budget.
 - No accuracy claim is made about any real production line.
 

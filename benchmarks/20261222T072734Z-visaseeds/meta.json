@@ -1,0 +1,37 @@
+{
+ "name": "visaseeds",
+ "started_utc": "20261222T072734Z",
+ "command": "python -m visionedge seeds --seeds 8 9 --visa visa --visa-categories candle capsules pcb1 --weights resnet18-f37072fd.pth --size 224 --root benchmarks",
+ "seed": 8,
+ "revision": "7b77940c1e3685a8f0f20673ccf4be54dbd6a1de",
+ "dirty": false,
+ "hardware": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "logical_cpus": 4,
+  "cpu_quota": null,
+  "mem_mib": 16087,
+  "machine": "x86_64",
+  "os": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "threads": 2
+ },
+ "dependencies": {
+  "numpy": "2.5.5",
+  "opencv-python-headless": "5.1.0.95",
+  "scikit-learn": "1.10.0",
+  "pillow": "13.0.0",
+  "torch": "2.16.0+cpu",
+  "torchvision": "0.29.2+cpu",
+  "onnx": "1.24.0",
+  "onnxruntime": "1.32.0",
+  "anomalib": "2.9.1",
+  "streamlit": "1.69.0",
+  "fastapi": "0.168.4"
+ },
+ "study": "visaseeds",
+ "seeds": [
+  8,
+  9
+ ],
+ "size": 224
+}

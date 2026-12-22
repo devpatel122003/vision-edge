@@ -1,0 +1,16 @@
+{
+ "datasets": [
+  {
+   "dataset": "pcb1",
+   "version": "2ca3bd2fdfac3924",
+   "train": 723,
+   "val": 181,
+   "test_normal": 100,
+   "test_anomalous": 100,
+   "single_class_test": false,
+   "missing_masks": [],
+   "within_split_duplicates": 0
+  }
+ ],
+ "skipped": []
+}

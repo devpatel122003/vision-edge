@@ -651,8 +651,31 @@ threshold as sections 2 and 7. The teacher is anomalib's published
 (setup in [docs/DATASETS.md](docs/DATASETS.md#efficientad-inputs-only-to-fit-efficientad)).
 
 <!-- BEGIN GENERATED: efficientad -->
-Pending: no `efficientad` run under benchmarks/ yet.
+| data | detector | image AUROC [95% CI] | pixel AUROC | TP/FP/TN/FN | recall | false rejection | threshold rule |
+|---|---|---|---|---|---|---|---|
+| synthetic-v2 | efficientad | 1.000 [1.000, 1.000] | 0.997 | 40/3/37/0 | 100.0% | 7.5% | conformal (n=20) |
+| candle | efficientad | 0.743 [0.675, 0.808] | 0.730 | 17/6/94/83 | 17.0% | 6.0% | conformal (n=180) |
+| capsules | efficientad | 0.586 [0.495, 0.672] | 0.850 | 19/3/57/81 | 19.0% | 5.0% | conformal (n=108) |
+| pcb1 | efficientad | 0.816 [0.755, 0.871] | 0.897 | 41/12/88/59 | 41.0% | 12.0% | conformal (n=181) |
+
+Source: [`benchmarks/20261222T094339Z-efficientad/results.jsonl`](benchmarks/20261222T094339Z-efficientad/results.jsonl) · revision `b944b87581` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+
+Source: [`benchmarks/20261222T094343Z-efficientad/results.jsonl`](benchmarks/20261222T094343Z-efficientad/results.jsonl) · revision `b944b87581` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+
+Source: [`benchmarks/20261222T114610Z-efficientad/results.jsonl`](benchmarks/20261222T114610Z-efficientad/results.jsonl) · revision `fd438ab74c` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: efficientad -->
+
+Reading: on synthetic v2 the short training is enough (AUROC 1.000, pixel
+AUROC 0.997). On real images it is not: EfficientAD trails PatchCore on all
+three VisA categories (candle 0.743 against 0.933, capsules 0.586 against
+0.769, pcb1 0.816 against 0.895) and rejects 12% of good pcb1 boards. These
+are runs of 1,000 steps, about 75 minutes each on 2 CPU threads, so they say
+nothing about EfficientAD at full length. They do say that on a CPU-only
+budget, a detector that needs no training (PatchCore only stores features)
+is the practical choice. The synthetic, candle and capsules runs used
+revision `b944b87`; pcb1 first ran out of memory there and was rerun at
+`fd438ab`, which only changes how the teacher's channel mean and standard
+deviation are summed (results agree to about 1e-7 on a test tensor).
 
 ## Pending
 
