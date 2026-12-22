@@ -12,6 +12,7 @@ is used; its path is printed next to each table.
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
@@ -49,7 +50,7 @@ def run_line(run: Path) -> str:
     rev = (meta.get("revision") or "unknown")[:10]
     dirty = " (dirty tree)" if meta.get("dirty") else ""
     hw = meta["hardware"]
-    src = f"{run.relative_to(ROOT).as_posix()}/results.jsonl"
+    src = Path(os.path.relpath(run.resolve(), ROOT)).as_posix() + "/results.jsonl"
     return (
         f"Source: [`{src}`]({src}) · "
         f"revision `{rev}`{dirty} · seed {meta.get('seed')} · {hw['cpu']}, {hw['threads']} threads · "
@@ -348,7 +349,7 @@ def plots(bench: Path) -> list[str]:
                 ax.errorbar(
                     xx,
                     r["frr_mean"],
-                    yerr=[[r["frr_mean"] - r["frr_p5"]], [r["frr_p95"] - r["frr_mean"]]],
+                    yerr=[[max(0.0, r["frr_mean"] - r["frr_p5"])], [max(0.0, r["frr_p95"] - r["frr_mean"])]],
                     color=colors[d],
                     marker=markers[d],
                     capsize=3,
@@ -417,7 +418,8 @@ def apply(text: str, gen: dict[str, str]) -> str:
 
 
 def main(bench: Path = ROOT / "benchmarks", check: bool = False) -> int:
-    gen = blocks(Path(bench))
+    bench = Path(bench).resolve()
+    gen = blocks(bench)
     stale = []
     for name, path in DOCS.items():
         if not path.exists():

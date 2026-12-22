@@ -37,6 +37,24 @@ DEPENDENCIES = (
 )
 
 
+def peak_rss_kib() -> int:
+    """This process's peak resident memory in KiB.
+
+    Reads VmHWM, which belongs to the current address space and so starts
+    fresh after exec. ``getrusage(...).ru_maxrss`` is not used because Linux
+    carries it across fork and exec, so a child would report its parent's peak.
+    """
+    try:
+        for line in Path("/proc/self/status").read_text().splitlines():
+            if line.startswith("VmHWM:"):
+                return int(line.split()[1])
+    except OSError:
+        pass
+    import resource
+
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss  # non-Linux fallback
+
+
 def git_state(cwd: Path | None = None) -> dict:
     cwd = cwd or Path(__file__).resolve().parent.parent
 

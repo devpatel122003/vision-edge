@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import json
 import os
-import resource
 import subprocess
 import sys
 import time
@@ -27,7 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from . import data, metrics, pipeline, synthetic
-from .experiments import Run
+from .experiments import Run, peak_rss_kib
 from .inference import Engine, batches
 from .render import overlay
 from .studies import available
@@ -66,7 +65,7 @@ def child(bundle_path: str, data_root: str, batch: int, weights: str | None) -> 
         "batch_times": times,
         "n_images": len(blobs),
         "image_auroc": metrics.auroc(labels, scores),
-        "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "peak_rss_kib": peak_rss_kib(),
         "state_bytes": eng.detector.bank_bytes(),
     }
 

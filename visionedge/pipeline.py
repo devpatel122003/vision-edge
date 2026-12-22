@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import resource
 import time
 from pathlib import Path
 
 import numpy as np
 
 from . import bundle, calibration, data, detectors, features, imageio, metrics
+from .experiments import peak_rss_kib
 from .inference import Engine, batches
 
 
@@ -136,7 +136,7 @@ def evaluate(
         "per_defect": per_defect,
         "bootstrap": metrics.bootstrap(labels, scores, engine.threshold, n_boot=n_boot) if n_boot else None,
         "timing": summarise_times(times, len(paths)),
-        "peak_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "peak_rss_kib": peak_rss_kib(),  # whole-process high-water mark so far
         "state_bytes": engine.detector.bank_bytes(),
         "smoke_test_only": bool((engine.meta.get("backbone") or {}).get("smoke_test_only")),
     }

@@ -31,6 +31,12 @@ only. The current code reproduces its thresholds and false positives
 (`tests/test_legacy.py`).
 
 <!-- BEGIN GENERATED: legacy -->
+| method (v1 name) | batch | image AUROC | pixel AUROC | false positives | images/s |
+|---|---|---|---|---|---|
+| pixel | 1 | 1.000 | 1.000 | 0.png | 399.2 |
+| pixel | 8 | 1.000 | 1.000 | 0.png | 1037.7 |
+| patchcore | 1 | 1.000 | 0.993 | 2.png, 4.png | 40.8 |
+| patchcore | 8 | 1.000 | 0.993 | 2.png, 4.png | 48.5 |
 <!-- END GENERATED: legacy -->
 
 ## 2. Detector quality on v1 and v2
@@ -42,6 +48,22 @@ uses the conformal rule (target 5% false rejection, see
 resamples of test images, stratified by label.
 
 <!-- BEGIN GENERATED: quality -->
+| data | detector | image AUROC [95% CI] | pixel AUROC | TP/FP/TN/FN | recall | false rejection | threshold rule |
+|---|---|---|---|---|---|---|---|
+| synthetic-v1 | pixel | 1.000 [1.000, 1.000] | 1.000 | 10/1/9/0 | 100.0% | 10.0% | percentile95-legacy (n=6) |
+| synthetic-v1 | patch-v1 | 1.000 [1.000, 1.000] | 0.993 | 10/2/8/0 | 100.0% | 20.0% | percentile95-legacy (n=6) |
+| synthetic-v1 | patchcore | 1.000 [1.000, 1.000] | 0.990 | 10/3/7/0 | 100.0% | 30.0% | percentile95-legacy (n=6) |
+| synthetic-v1 | patchcore-ref | 1.000 [1.000, 1.000] | 0.989 | 10/2/8/0 | 100.0% | 20.0% | percentile95-legacy (n=6) |
+| synthetic-v1 | padim | 1.000 [1.000, 1.000] | 0.991 | 10/1/9/0 | 100.0% | 10.0% | percentile95-legacy (n=6) |
+| synthetic-v1 | autoencoder | 1.000 [1.000, 1.000] | 1.000 | 10/1/9/0 | 100.0% | 10.0% | percentile95-legacy (n=6) |
+| synthetic-v2 | pixel | 0.717 [0.606, 0.829] | 0.981 | 11/3/37/29 | 27.5% | 7.5% | conformal (n=20) |
+| synthetic-v2 | patch-v1 | 0.999 [0.996, 1.000] | 0.991 | 39/0/40/1 | 97.5% | 0.0% | conformal (n=20) |
+| synthetic-v2 | patchcore | 1.000 [1.000, 1.000] | 0.989 | 40/1/39/0 | 100.0% | 2.5% | conformal (n=20) |
+| synthetic-v2 | patchcore-ref | 0.999 [0.996, 1.000] | 0.989 | 40/1/39/0 | 100.0% | 2.5% | conformal (n=20) |
+| synthetic-v2 | padim | 1.000 [1.000, 1.000] | 0.994 | 40/2/38/0 | 100.0% | 5.0% | conformal (n=20) |
+| synthetic-v2 | autoencoder | 0.638 [0.513, 0.763] | 0.926 | 10/0/40/30 | 25.0% | 0.0% | conformal (n=20) |
+
+Source: [`benchmarks/20261222T021134Z-quality/results.jsonl`](benchmarks/20261222T021134Z-quality/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: quality -->
 
 Notes on fairness. All backbone detectors use the same torchvision ResNet-18
@@ -54,6 +76,48 @@ fixed 40 epochs and is the only detector without pretrained features.
 ## 3. How much do six calibration images limit the result?
 
 <!-- BEGIN GENERATED: calibration -->
+| detector | n cal | rule | false rejection: mean (5th to 95th pct) | recall: mean (5th to 95th pct) | theory (exchangeable) |
+|---|---|---|---|---|---|
+| pixel | 6 | percentile95-legacy | 15.2% (7.5% to 22.5%) | 56.2% (37.5% to 72.5%) | 14.3% to 28.6% |
+| pixel | 6 | conformal | 13.1% (7.5% to 22.5%) | 52.0% (37.5% to 72.5%) | 14.3% to 14.3% |
+| pixel | 19 | percentile95-legacy | 10.8% (7.5% to 17.5%) | 49.2% (45.0% to 62.5%) | 5.0% to 10.0% |
+| pixel | 19 | conformal | 8.1% (7.5% to 12.5%) | 42.3% (37.5% to 50.0%) | 5.0% to 5.0% |
+| pixel | 40 | percentile95-legacy | 7.5% (7.5% to 7.5%) | 45.0% (45.0% to 45.0%) | 4.9% to 7.3% |
+| pixel | 40 | conformal | 7.5% (7.5% to 7.5%) | 45.0% (45.0% to 45.0%) | 4.9% to 4.9% |
+| patch-v1 | 6 | percentile95-legacy | 3.8% (0.0% to 15.1%) | 97.6% (97.5% to 97.5%) | 14.3% to 28.6% |
+| patch-v1 | 6 | conformal | 3.6% (0.0% to 15.0%) | 97.6% (97.5% to 97.5%) | 14.3% to 14.3% |
+| patch-v1 | 19 | percentile95-legacy | 0.5% (0.0% to 5.0%) | 97.5% (97.5% to 97.5%) | 5.0% to 10.0% |
+| patch-v1 | 19 | conformal | 0.1% (0.0% to 0.0%) | 97.5% (97.5% to 97.5%) | 5.0% to 5.0% |
+| patch-v1 | 40 | percentile95-legacy | 0.0% (0.0% to 0.0%) | 97.5% (97.5% to 97.5%) | 4.9% to 7.3% |
+| patch-v1 | 40 | conformal | 0.0% (0.0% to 0.0%) | 97.5% (97.5% to 97.5%) | 4.9% to 4.9% |
+| patchcore | 6 | percentile95-legacy | 14.5% (2.5% to 32.5%) | 100.0% (100.0% to 100.0%) | 14.3% to 28.6% |
+| patchcore | 6 | conformal | 12.3% (2.5% to 32.5%) | 100.0% (100.0% to 100.0%) | 14.3% to 14.3% |
+| patchcore | 19 | percentile95-legacy | 7.5% (2.5% to 17.5%) | 100.0% (100.0% to 100.0%) | 5.0% to 10.0% |
+| patchcore | 19 | conformal | 3.7% (2.5% to 10.0%) | 100.0% (100.0% to 100.0%) | 5.0% to 5.0% |
+| patchcore | 40 | percentile95-legacy | 2.5% (2.5% to 2.5%) | 100.0% (100.0% to 100.0%) | 4.9% to 7.3% |
+| patchcore | 40 | conformal | 2.5% (2.5% to 2.5%) | 100.0% (100.0% to 100.0%) | 4.9% to 4.9% |
+| patchcore-ref | 6 | percentile95-legacy | 16.7% (0.0% to 55.0%) | 100.0% (100.0% to 100.0%) | 14.3% to 28.6% |
+| patchcore-ref | 6 | conformal | 12.5% (0.0% to 50.0%) | 100.0% (100.0% to 100.0%) | 14.3% to 14.3% |
+| patchcore-ref | 19 | percentile95-legacy | 5.5% (2.5% to 15.0%) | 100.0% (100.0% to 100.0%) | 5.0% to 10.0% |
+| patchcore-ref | 19 | conformal | 2.1% (0.0% to 7.5%) | 100.0% (100.0% to 100.0%) | 5.0% to 5.0% |
+| patchcore-ref | 40 | percentile95-legacy | 2.5% (2.5% to 2.5%) | 100.0% (100.0% to 100.0%) | 4.9% to 7.3% |
+| patchcore-ref | 40 | conformal | 2.5% (2.5% to 2.5%) | 100.0% (100.0% to 100.0%) | 4.9% to 4.9% |
+| padim | 6 | percentile95-legacy | 21.8% (5.0% to 45.0%) | 100.0% (100.0% to 100.0%) | 14.3% to 28.6% |
+| padim | 6 | conformal | 19.8% (5.0% to 45.0%) | 100.0% (100.0% to 100.0%) | 14.3% to 14.3% |
+| padim | 19 | percentile95-legacy | 11.2% (5.0% to 25.1%) | 100.0% (100.0% to 100.0%) | 5.0% to 10.0% |
+| padim | 19 | conformal | 6.3% (5.0% to 10.0%) | 100.0% (100.0% to 100.0%) | 5.0% to 5.0% |
+| padim | 40 | percentile95-legacy | 7.5% (7.5% to 7.5%) | 100.0% (100.0% to 100.0%) | 4.9% to 7.3% |
+| padim | 40 | conformal | 5.0% (5.0% to 5.0%) | 100.0% (100.0% to 100.0%) | 4.9% to 4.9% |
+| autoencoder | 6 | percentile95-legacy | 9.4% (0.0% to 27.5%) | 46.6% (32.5% to 62.5%) | 14.3% to 28.6% |
+| autoencoder | 6 | conformal | 8.5% (0.0% to 25.0%) | 41.8% (32.5% to 62.5%) | 14.3% to 14.3% |
+| autoencoder | 19 | percentile95-legacy | 4.9% (2.5% to 10.0%) | 37.9% (35.0% to 52.5%) | 5.0% to 10.0% |
+| autoencoder | 19 | conformal | 2.0% (0.0% to 5.0%) | 34.6% (32.5% to 37.5%) | 5.0% to 5.0% |
+| autoencoder | 40 | percentile95-legacy | 5.0% (5.0% to 5.0%) | 37.5% (37.5% to 37.5%) | 4.9% to 7.3% |
+| autoencoder | 40 | conformal | 2.5% (2.5% to 2.5%) | 35.0% (35.0% to 35.0%) | 4.9% to 4.9% |
+
+500 random calibration subsets per row drawn from a pool of 40 normal images disjoint from training; every threshold is applied to the same 40 normal and 40 scratched test images. Ranges are the 5th to 95th percentile over draws.
+
+Source: [`benchmarks/20261222T021223Z-calibration/results.jsonl`](benchmarks/20261222T021223Z-calibration/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: calibration -->
 
 ![Calibration study](docs/images/calibration.png)
@@ -68,6 +132,59 @@ means the ranking survived and the threshold did not.
 ![Shift study](docs/images/shift.png)
 
 <!-- BEGIN GENERATED: shift -->
+Each cell: image AUROC / false rejection / recall at the frozen threshold. 20 normal and 20 scratched images per level.
+
+**background**
+
+| level | pixel | patch-v1 | patchcore | patchcore-ref | padim | autoencoder |
+|---|---|---|---|---|---|---|
+| bg=45 | 0.800 / 5.0% / 40.0% | 1.000 / 0.0% / 100.0% | 1.000 / 0.0% / 100.0% | 1.000 / 5.0% / 100.0% | 1.000 / 5.0% / 100.0% | 0.755 / 0.0% / 30.0% |
+| bg=30 | 0.657 / 20.0% / 40.0% | 0.988 / 5.0% / 95.0% | 1.000 / 5.0% / 100.0% | 1.000 / 10.0% / 100.0% | 1.000 / 20.0% / 100.0% | 0.617 / 95.0% / 75.0% |
+| bg=70 | 0.755 / 5.0% / 40.0% | 0.995 / 0.0% / 95.0% | 1.000 / 10.0% / 100.0% | 1.000 / 45.0% / 100.0% | 1.000 / 5.0% / 100.0% | 0.810 / 0.0% / 20.0% |
+| bg=100 | 0.505 / 100.0% / 100.0% | 0.985 / 5.0% / 95.0% | 1.000 / 100.0% / 100.0% | 1.000 / 100.0% / 100.0% | 1.000 / 100.0% / 100.0% | 0.695 / 0.0% / 30.0% |
+| bg=130 | 0.490 / 100.0% / 100.0% | 1.000 / 40.0% / 100.0% | 1.000 / 100.0% / 100.0% | 1.000 / 100.0% / 100.0% | 0.975 / 100.0% / 100.0% | 0.670 / 0.0% / 30.0% |
+
+**lighting**
+
+| level | pixel | patch-v1 | patchcore | patchcore-ref | padim | autoencoder |
+|---|---|---|---|---|---|---|
+| gain=0.8 | 0.480 / 50.0% / 50.0% | 0.980 / 0.0% / 90.0% | 1.000 / 5.0% / 100.0% | 1.000 / 0.0% / 100.0% | 1.000 / 10.0% / 100.0% | 0.672 / 0.0% / 0.0% |
+| gain=0.9 | 0.593 / 15.0% / 25.0% | 0.975 / 0.0% / 95.0% | 1.000 / 0.0% / 100.0% | 1.000 / 0.0% / 100.0% | 1.000 / 0.0% / 100.0% | 0.565 / 0.0% / 20.0% |
+| gain=1.0 | 0.757 / 5.0% / 30.0% | 0.975 / 0.0% / 95.0% | 1.000 / 0.0% / 100.0% | 1.000 / 5.0% / 100.0% | 1.000 / 5.0% / 100.0% | 0.633 / 0.0% / 20.0% |
+| gain=1.1 | 0.758 / 40.0% / 65.0% | 1.000 / 0.0% / 95.0% | 1.000 / 0.0% / 100.0% | 1.000 / 0.0% / 100.0% | 1.000 / 10.0% / 100.0% | 0.737 / 50.0% / 80.0% |
+| gain=1.2 | 0.800 / 90.0% / 100.0% | 1.000 / 5.0% / 100.0% | 1.000 / 25.0% / 100.0% | 1.000 / 15.0% / 100.0% | 1.000 / 10.0% / 100.0% | 0.528 / 100.0% / 100.0% |
+
+**position**
+
+| level | pixel | patch-v1 | patchcore | patchcore-ref | padim | autoencoder |
+|---|---|---|---|---|---|---|
+| shift=0px | 0.877 / 0.0% / 15.0% | 0.972 / 0.0% / 90.0% | 1.000 / 0.0% / 100.0% | 1.000 / 0.0% / 100.0% | 1.000 / 0.0% / 100.0% | 0.730 / 0.0% / 25.0% |
+| shift=4px | 0.520 / 100.0% / 100.0% | 0.988 / 10.0% / 95.0% | 1.000 / 100.0% / 100.0% | 1.000 / 100.0% / 100.0% | 0.962 / 100.0% / 100.0% | 0.627 / 25.0% / 55.0% |
+| shift=8px | 0.575 / 100.0% / 100.0% | 0.978 / 45.0% / 95.0% | 0.978 / 100.0% / 100.0% | 0.982 / 100.0% / 100.0% | 0.545 / 100.0% / 100.0% | 0.567 / 5.0% / 25.0% |
+| shift=12px | 0.635 / 100.0% / 100.0% | 0.905 / 85.0% / 95.0% | 0.925 / 100.0% / 100.0% | 0.928 / 100.0% / 100.0% | 0.527 / 100.0% / 100.0% | 0.740 / 30.0% / 75.0% |
+| shift=16px | 0.698 / 100.0% / 100.0% | 0.882 / 100.0% / 100.0% | 0.920 / 100.0% / 100.0% | 0.902 / 100.0% / 100.0% | 0.532 / 100.0% / 100.0% | 0.670 / 80.0% / 95.0% |
+
+**rotation**
+
+| level | pixel | patch-v1 | patchcore | patchcore-ref | padim | autoencoder |
+|---|---|---|---|---|---|---|
+| angle=0 | 0.807 / 0.0% / 35.0% | 0.970 / 10.0% / 95.0% | 1.000 / 5.0% / 100.0% | 1.000 / 10.0% / 100.0% | 1.000 / 5.0% / 100.0% | 0.722 / 0.0% / 30.0% |
+| angle=15 | 0.603 / 100.0% / 100.0% | 0.997 / 100.0% / 100.0% | 1.000 / 100.0% / 100.0% | 0.997 / 100.0% / 100.0% | 0.863 / 100.0% / 100.0% | 0.547 / 0.0% / 35.0% |
+| angle=45 | 0.690 / 100.0% / 100.0% | 0.855 / 100.0% / 100.0% | 0.848 / 100.0% / 100.0% | 0.825 / 100.0% / 100.0% | 0.358 / 100.0% / 100.0% | 0.805 / 0.0% / 30.0% |
+| angle=90 | 0.768 / 100.0% / 100.0% | 0.395 / 100.0% / 100.0% | 0.635 / 100.0% / 100.0% | 0.600 / 100.0% / 100.0% | 0.635 / 100.0% / 100.0% | 0.718 / 20.0% / 50.0% |
+| angle=180 | 0.670 / 70.0% / 85.0% | 0.823 / 100.0% / 100.0% | 0.922 / 100.0% / 100.0% | 0.917 / 100.0% / 100.0% | 0.820 / 100.0% / 100.0% | 0.720 / 5.0% / 45.0% |
+
+**severity**
+
+| level | pixel | patch-v1 | patchcore | patchcore-ref | padim | autoencoder |
+|---|---|---|---|---|---|---|
+| contrast=8 | 0.400 / 5.0% / 5.0% | 0.568 / 0.0% / 5.0% | 0.885 / 0.0% / 40.0% | 0.892 / 0.0% / 35.0% | 0.785 / 5.0% / 50.0% | 0.522 / 0.0% / 5.0% |
+| contrast=15 | 0.545 / 15.0% / 10.0% | 0.715 / 0.0% / 35.0% | 0.988 / 0.0% / 85.0% | 0.980 / 0.0% / 90.0% | 0.955 / 15.0% / 95.0% | 0.438 / 5.0% / 0.0% |
+| contrast=30 | 0.512 / 0.0% / 0.0% | 0.990 / 0.0% / 95.0% | 1.000 / 0.0% / 100.0% | 1.000 / 0.0% / 100.0% | 1.000 / 5.0% / 100.0% | 0.575 / 0.0% / 0.0% |
+| contrast=60 | 0.800 / 5.0% / 30.0% | 1.000 / 5.0% / 100.0% | 1.000 / 5.0% / 100.0% | 1.000 / 5.0% / 100.0% | 1.000 / 15.0% / 100.0% | 0.510 / 0.0% / 5.0% |
+| contrast=120 | 0.800 / 10.0% / 60.0% | 1.000 / 0.0% / 100.0% | 1.000 / 0.0% / 100.0% | 1.000 / 0.0% / 100.0% | 1.000 / 10.0% / 100.0% | 0.883 / 0.0% / 55.0% |
+
+Source: [`benchmarks/20261222T021251Z-shift/results.jsonl`](benchmarks/20261222T021251Z-shift/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: shift -->
 
 ## 5. Latency, throughput and memory
@@ -80,6 +197,48 @@ the viewer's colour map and overlay. Setup (loading the bundle and weights) is
 measured separately and not included in latency.
 
 <!-- BEGIN GENERATED: bench -->
+| detector | px | bank | batch | p50 ms | p95 ms | p99 ms | stage p50 ms: decode / transform / embed / search / post / render | images/s (mean ± sd over repeats) | peak RSS MiB | model KiB | AUROC | samples |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| pixel | 128 | - | 1 | 1.39 | 1.52 | 1.79 | 0.51 / 0.05 / 0.00 / 0.32 / 0.06 / 0.44 | 713.0 ± 15.5 | 1891 | 192 | 0.717 | 400 (5×) |
+| pixel | 128 | - | 8 | 11.20 | 12.53 | n/a | 3.67 / 0.66 / 0.00 / 3.09 / 0.30 / 3.43 | 706.7 ± 14.1 | 1891 | 192 | 0.717 | 50 (5×) |
+| pixel | 224 | - | 1 | 2.79 | 3.20 | 3.43 | 0.54 / 0.19 / 0.00 / 1.01 / 0.12 / 0.84 | 355.6 ± 9.6 | 1891 | 588 | 0.667 | 400 (5×) |
+| pixel | 224 | - | 8 | 22.85 | 24.72 | n/a | 3.74 / 2.08 / 0.00 / 9.88 / 0.90 / 6.17 | 347.7 ± 6.4 | 1891 | 588 | 0.667 | 50 (5×) |
+| patch-v1 | 128 | 256 | 1 | 8.00 | 8.59 | 8.87 | 0.55 / 0.06 / 6.23 / 0.49 / 0.13 / 0.53 | 124.3 ± 3.5 | 1891 | 128 | 0.986 | 400 (5×) |
+| patch-v1 | 128 | 256 | 8 | 56.28 | 63.08 | n/a | 3.82 / 0.59 / 44.86 / 2.97 / 0.52 / 3.43 | 140.6 ± 3.7 | 1891 | 128 | 0.986 | 50 (5×) |
+| patch-v1 | 128 | 1024 | 1 | 8.41 | 9.33 | 9.86 | 0.56 / 0.06 / 6.23 / 0.91 / 0.14 / 0.53 | 117.4 ± 1.8 | 1891 | 512 | 0.998 | 400 (5×) |
+| patch-v1 | 128 | 1024 | 8 | 60.11 | 65.22 | n/a | 3.80 / 0.59 / 45.07 / 6.41 / 0.55 / 3.44 | 131.6 ± 4.7 | 1891 | 512 | 0.998 | 50 (5×) |
+| patch-v1 | 128 | 4096 | 1 | 10.34 | 12.62 | 14.27 | 0.57 / 0.07 / 6.30 / 2.70 / 0.16 / 0.53 | 94.4 ± 3.0 | 1891 | 2048 | 0.999 | 400 (5×) |
+| patch-v1 | 128 | 4096 | 8 | 70.60 | 75.20 | n/a | 3.81 / 0.60 / 41.69 / 19.94 / 0.55 / 3.41 | 114.0 ± 4.0 | 1891 | 2048 | 0.999 | 50 (5×) |
+| patch-v1 | 224 | 256 | 1 | 19.39 | 20.32 | 21.29 | 0.63 / 0.25 / 15.78 / 1.38 / 0.26 / 0.99 | 51.6 ± 0.8 | 1891 | 128 | 0.956 | 400 (5×) |
+| patch-v1 | 224 | 256 | 8 | 151.83 | 159.38 | n/a | 3.76 / 2.15 / 130.64 / 7.76 / 1.18 / 6.27 | 53.1 ± 1.6 | 1891 | 128 | 0.956 | 50 (5×) |
+| patch-v1 | 224 | 1024 | 1 | 20.46 | 21.56 | 22.71 | 0.63 / 0.25 / 15.62 / 2.69 / 0.27 / 0.97 | 48.7 ± 0.5 | 1891 | 512 | 0.997 | 400 (5×) |
+| patch-v1 | 224 | 1024 | 8 | 160.94 | 168.17 | n/a | 3.80 / 2.15 / 129.64 / 17.85 / 1.13 / 6.36 | 49.7 ± 0.5 | 1891 | 512 | 0.997 | 50 (5×) |
+| patch-v1 | 224 | 4096 | 1 | 26.52 | 27.84 | 28.42 | 0.64 / 0.27 / 15.99 / 8.28 / 0.29 / 1.00 | 37.7 ± 0.5 | 1891 | 2048 | 0.998 | 400 (5×) |
+| patch-v1 | 224 | 4096 | 8 | 201.61 | 208.17 | n/a | 3.79 / 2.11 / 129.37 / 58.86 / 1.19 / 6.35 | 39.6 ± 0.4 | 1891 | 2048 | 0.998 | 50 (5×) |
+| patchcore | 128 | 256 | 1 | 11.43 | 12.47 | 13.27 | 0.58 / 0.07 / 9.27 / 0.82 / 0.16 / 0.54 | 86.5 ± 2.5 | 1891 | 384 | 0.984 | 400 (5×) |
+| patchcore | 128 | 256 | 8 | 66.27 | 70.60 | n/a | 3.80 / 0.58 / 52.71 / 5.35 / 0.51 / 3.44 | 120.2 ± 4.5 | 1891 | 384 | 0.984 | 50 (5×) |
+| patchcore | 128 | 1024 | 1 | 12.84 | 16.60 | 20.84 | 0.61 / 0.07 / 9.50 / 1.89 / 0.18 / 0.56 | 75.9 ± 6.3 | 1891 | 1536 | 1.000 | 400 (5×) |
+| patchcore | 128 | 1024 | 8 | 72.69 | 78.78 | n/a | 3.77 / 0.55 / 50.35 / 13.15 / 0.51 / 3.42 | 108.9 ± 3.5 | 1891 | 1536 | 1.000 | 50 (5×) |
+| patchcore | 128 | 4096 | 1 | 17.12 | 18.19 | 18.98 | 0.63 / 0.08 / 9.47 / 6.08 / 0.21 / 0.57 | 58.3 ± 1.5 | 1891 | 6144 | 1.000 | 400 (5×) |
+| patchcore | 128 | 4096 | 8 | 103.83 | 111.65 | n/a | 3.81 / 0.60 / 49.62 / 45.77 / 0.53 / 3.38 | 76.5 ± 2.3 | 1891 | 6144 | 1.000 | 50 (5×) |
+| patchcore | 224 | 256 | 1 | 26.09 | 27.71 | 29.33 | 0.64 / 0.27 / 21.63 / 2.19 / 0.29 / 1.02 | 38.3 ± 0.9 | 1891 | 384 | 1.000 | 400 (5×) |
+| patchcore | 224 | 256 | 8 | 192.07 | 215.26 | n/a | 3.82 / 2.17 / 164.32 / 14.43 / 1.09 / 6.43 | 41.0 ± 1.8 | 1891 | 384 | 1.000 | 50 (5×) |
+| patchcore | 224 | 1024 | 1 | 29.45 | 34.61 | 36.73 | 0.64 / 0.27 / 21.74 / 5.49 / 0.30 / 1.01 | 33.1 ± 2.1 | 1891 | 1536 | 1.000 | 400 (5×) |
+| patchcore | 224 | 1024 | 8 | 214.92 | 255.24 | n/a | 3.83 / 2.18 / 162.15 / 39.54 / 1.08 / 6.57 | 36.2 ± 2.6 | 1891 | 1536 | 1.000 | 50 (5×) |
+| patchcore | 224 | 4096 | 1 | 43.28 | 45.99 | 47.68 | 0.65 / 0.28 / 21.84 / 19.07 / 0.31 / 1.05 | 23.0 ± 0.6 | 1891 | 6144 | 1.000 | 400 (5×) |
+| patchcore | 224 | 4096 | 8 | 311.37 | 330.40 | n/a | 3.80 / 2.05 / 162.73 / 135.59 / 1.11 / 6.49 | 25.5 ± 0.5 | 1891 | 6144 | 1.000 | 50 (5×) |
+| padim | 128 | - | 1 | 16.08 | 17.27 | 18.04 | 0.62 / 0.07 / 10.09 / 4.53 / 0.17 / 0.57 | 61.8 ± 1.1 | 1891 | 40401 | 1.000 | 400 (5×) |
+| padim | 128 | - | 8 | 83.33 | 88.52 | n/a | 3.81 / 0.59 / 61.06 / 14.39 / 0.54 / 3.51 | 95.8 ± 1.1 | 1891 | 40401 | 1.000 | 50 (5×) |
+| padim | 224 | - | 1 | 42.99 | 44.44 | 45.70 | 0.64 / 0.28 / 26.89 / 13.75 / 0.31 / 1.05 | 23.3 ± 0.2 | 1891 | 123726 | 0.998 | 400 (5×) |
+| padim | 224 | - | 8 | 305.46 | 316.95 | n/a | 3.80 / 2.15 / 252.95 / 37.93 / 1.20 / 6.64 | 26.5 ± 0.5 | 1891 | 123726 | 0.998 | 50 (5×) |
+| autoencoder | 128 | - | 1 | 3.54 | 3.90 | 4.11 | 0.54 / 0.06 / 1.87 / 0.46 / 0.09 / 0.50 | 280.8 ± 8.5 | 1891 | 343 | 0.638 | 400 (5×) |
+| autoencoder | 128 | - | 8 | 21.30 | 22.69 | n/a | 3.77 / 0.51 / 10.40 / 3.04 / 0.36 / 3.40 | 376.4 ± 12.0 | 1891 | 343 | 0.638 | 50 (5×) |
+| autoencoder | 224 | - | 1 | 6.83 | 7.46 | 8.19 | 0.55 / 0.21 / 3.85 / 1.21 / 0.14 / 0.84 | 145.5 ± 3.9 | 1891 | 343 | 0.731 | 400 (5×) |
+| autoencoder | 224 | - | 8 | 61.38 | 64.13 | n/a | 3.80 / 2.14 / 36.92 / 10.31 / 1.07 / 6.53 | 131.1 ± 4.0 | 1891 | 343 | 0.731 | 50 (5×) |
+
+Latency is per batch. p95 needs at least 20 samples, p99 at least 100. no failed runs.
+
+Source: [`benchmarks/20261222T023644Z-bench-full/results.jsonl`](benchmarks/20261222T023644Z-bench-full/results.jsonl) · revision `369ddf6099` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: bench -->
 
 ![Quality and latency versus memory bank size](docs/images/bank.png)
@@ -98,6 +257,20 @@ code, so any difference comes from the feature extractor. No ONNX speedup is
 claimed.
 
 <!-- BEGIN GENERATED: onnx -->
+| data | detector | max feature error | max heatmap error | same peak pixel | max score change | decision disagreements |
+|---|---|---|---|---|---|---|
+| synthetic-v1 | patch-v1 | 2.60e-06 | 6.91e-06 | 20 of 20 | 2.74e-06 | 0 |
+| synthetic-v1 | patchcore | 2.60e-06 | 7.81e-06 | 20 of 20 | 1.67e-06 | 0 |
+| synthetic-v1 | padim | 9.83e-06 | 2.81e-05 | 20 of 20 | 1.81e-05 | 0 |
+| synthetic-v1 | pixel | not exported: no backbone to export |  |  |  |  |
+| synthetic-v2 | patch-v1 | 3.28e-06 | 6.50e-06 | 80 of 80 | 1.67e-06 | 0 |
+| synthetic-v2 | patchcore | 3.28e-06 | 1.00e-05 | 80 of 80 | 3.58e-06 | 0 |
+| synthetic-v2 | padim | 9.60e-06 | 2.53e-05 | 80 of 80 | 1.67e-05 | 0 |
+| synthetic-v2 | pixel | not exported: no backbone to export |  |  |  |  |
+
+PyTorch versus ONNX Runtime (opset 17) on the same images and memory bank. No timing comparison.
+
+Source: [`benchmarks/20261222T023619Z-onnx/results.jsonl`](benchmarks/20261222T023619Z-onnx/results.jsonl) · revision `369ddf6099` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: onnx -->
 
 ## Pending

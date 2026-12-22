@@ -123,3 +123,26 @@ def test_command_line_has_no_local_paths():
 
     cmd = command_line(["/x/visionedge/__main__.py", "bench", "--weights", "/home/me/w/resnet18-f37072fd.pth"])
     assert cmd == "python -m visionedge bench --weights resnet18-f37072fd.pth"
+
+
+def test_report_accepts_relative_benchmarks_path(monkeypatch):
+    from visionedge import report
+
+    monkeypatch.chdir(ROOT)
+    assert report.main("benchmarks", check=True) == 0
+
+
+def test_child_peak_memory_is_not_inherited():
+    import subprocess
+    import sys
+
+    import numpy as np
+
+    from visionedge.experiments import peak_rss_kib
+
+    big = np.ones(150_000_000 // 8)  # ~150 MB in the parent
+    assert peak_rss_kib() > 140_000
+    code = "from visionedge.experiments import peak_rss_kib; print(peak_rss_kib())"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=ROOT, check=True)
+    assert int(out.stdout) < 140_000  # a fresh child does not report the parent's peak
+    del big
