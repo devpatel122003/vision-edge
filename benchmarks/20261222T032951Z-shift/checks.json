@@ -1,0 +1,6 @@
+{
+ "one_factor_at_a_time": true,
+ "thresholds_frozen_from_nominal_val": true,
+ "recalibration_images_disjoint_from_test": true,
+ "recalibration_changes_threshold_only": true
+}

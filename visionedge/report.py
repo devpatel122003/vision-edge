@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = {"BENCHMARKS.md": ROOT / "BENCHMARKS.md", "README.md": ROOT / "README.md"}
 IMAGES = ROOT / "docs" / "images"
 ORDER = ["pixel", "pixel-aligned", "patch-v1", "patchcore", "patchcore-ref", "padim", "autoencoder"]
+COLORS = dict(zip(ORDER, ["#444444", "#999999", "#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e"]))
+MARKERS = dict(zip(ORDER, "oXsD^vP"))
 
 
 def latest(bench: Path, study: str) -> Path | None:
@@ -316,8 +318,7 @@ def plots(bench: Path) -> list[str]:
         return ["matplotlib not installed: plots skipped"]
     IMAGES.mkdir(parents=True, exist_ok=True)
     made = []
-    colors = dict(zip(ORDER, ["#444444", "#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e"]))
-    markers = dict(zip(ORDER, "osD^vP"))
+    colors, markers = COLORS, MARKERS
     run = latest(bench, "shift")
     if run:
         rs = [r for r in rows(run) if "skipped" not in r]

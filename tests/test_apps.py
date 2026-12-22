@@ -191,3 +191,9 @@ def test_shift_study_recalibration_is_threshold_only(in_tmp):
     test = sorted((out / "_data" / "shift" / "position" / "1" / "test" / "good").glob("*.png"))
     assert not {p.read_bytes() for p in recal} & {p.read_bytes() for p in test}
     assert "→" in report.shift_block(out)
+
+
+def test_every_detector_has_a_plot_style():
+    from visionedge import report
+
+    assert set(report.COLORS) == set(report.MARKERS) == set(report.ORDER)
