@@ -273,3 +273,44 @@ def shift_study(args) -> Path:
         }
     )
     return run.dir
+
+
+def seeds_study(args) -> Path:
+    """How much do the synthetic-v2 results move with the seed?
+
+    For each seed, a fresh synthetic-v2 set is drawn (new nuisance and scratch
+    parameters) and every detector is refit with that seed (coreset start,
+    random feature subsets, autoencoder initialisation). The pretrained backbone
+    is the same throughout. Thresholds are calibrated per seed on that seed's
+    normal validation images.
+    """
+    run = Run("seeds", Path(args.root), seed=args.seeds[0], extra={"study": "seeds", "seeds": args.seeds})
+    for seed in args.seeds:
+        root = synthetic.generate_v2(run.dir / "_data" / f"synthetic-v2-{seed}", seed=seed)
+        ds = data.load_folder(root, split_policy="hash", n_val=20, seed=seed)
+        data.validate(ds)
+        for kind in args.detectors:
+            reason = available(kind, args.weights, args.random_backbone)
+            if reason:
+                if seed == args.seeds[0]:
+                    run.log({"detector": kind, "skipped": reason})
+                continue
+            cfg = {**DETECTOR_CFG.get(kind, {}), "seed": seed}
+            det, cal = pipeline.fit(
+                ds, kind, size=args.size, weights=args.weights, random_init_seed=args.random_backbone, **cfg
+            )
+            meta = pipeline.save(run.dir / "_bundles" / f"{seed}-{kind}.npz", det, cal, ds)
+            row = pipeline.evaluate(pipeline.engine_from(det, meta), ds, batch=8, n_boot=0, warmup=False)
+            keep = (
+                "detector",
+                "image_auroc",
+                "pixel_auroc",
+                "false_rejection_rate",
+                "recall",
+                "n_normal",
+                "n_anomalous",
+            )
+            run.log({"seed": seed, "dataset_version": ds.version, **{k: row[k] for k in keep}})
+        print(f"seed {seed} done", flush=True)
+    run.checks({"fresh_data_per_seed": True, "detector_seed_follows_data_seed": True, "backbone_fixed": True})
+    return run.dir

@@ -16,6 +16,8 @@ import os
 import re
 from pathlib import Path
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = {"BENCHMARKS.md": ROOT / "BENCHMARKS.md", "README.md": ROOT / "README.md"}
 IMAGES = ROOT / "docs" / "images"
@@ -201,14 +203,40 @@ def shift_block(run: Path) -> str:
     )
 
 
+def seeds_block(run: Path) -> str:
+    rs = [r for r in rows(run) if "skipped" not in r]
+    seeds = sorted({r["seed"] for r in rs})
+    body = []
+    for d in [d for d in ORDER if any(r["detector"] == d for r in rs)]:
+        cells = [d]
+        for key in ("image_auroc", "recall", "false_rejection_rate"):
+            v = np.array([r[key] for r in rs if r["detector"] == d and r[key] is not None], float)
+            fmt = f3 if key == "image_auroc" else pct
+            cells.append(
+                f"{fmt(v.mean())} ± {fmt(v.std(ddof=1)) if len(v) > 1 else 'n/a'} ({fmt(v.min())} to {fmt(v.max())})"
+            )
+        body.append(cells)
+    n = rs[0]
+    return (
+        table(
+            ["detector", "image AUROC: mean ± sd (min to max)", "recall", "false rejection"],
+            body,
+        )
+        + f"\n\n{len(seeds)} seeds ({', '.join(map(str, seeds))}); each draws a new synthetic-v2 set "
+        f"({n['n_normal']} normal and {n['n_anomalous']} scratched test images) and refits every detector with "
+        "that seed. Same pretrained backbone throughout.\n\n" + run_line(run)
+    )
+
+
 def bench_block(run: Path) -> str:
     rs = [r for r in rows(run) if "skipped" not in r]
     body = []
-    for r in sorted(rs, key=lambda r: (ORDER.index(r["detector"]), r["size"], r["bank"] or 0, r["batch"])):
+    key = lambda r: (ORDER.index(r["detector"]), r["size"], r["bank"] or 0, r.get("backend", "torch"), r["batch"])  # noqa: E731
+    for r in sorted(rs, key=key):
         st = r["stage_p50_ms"]
         body.append(
             [
-                r["detector"],
+                r["detector"] + (" (ONNX Runtime)" if r.get("backend") == "onnx" else ""),
                 str(r["size"]),
                 str(r["bank"] or "-"),
                 str(r["batch"]),
@@ -223,6 +251,25 @@ def bench_block(run: Path) -> str:
                 f"{r['samples']} ({r['repeats']}×)",
             ]
         )
+    pairs = []
+    for r in rs:
+        if r.get("backend") != "onnx":
+            continue
+        t = next(
+            (
+                x
+                for x in rs
+                if x.get("backend", "torch") == "torch"
+                and all(x[k] == r[k] for k in ("detector", "size", "bank", "batch"))
+            ),
+            None,
+        )
+        if t:
+            pairs.append(
+                f"{r['detector']} {r['size']} px batch {r['batch']}: p50 {t['p50_ms']:.2f} → {r['p50_ms']:.2f} ms "
+                f"(embed {t['stage_p50_ms']['embed']:.2f} → {r['stage_p50_ms']['embed']:.2f} ms)"
+            )
+    onnx_note = ("\n\nPyTorch → ONNX Runtime, same bundle and images:\n\n- " + "\n- ".join(pairs)) if pairs else ""
     checks = json.loads((run / "checks.json").read_text())
     fail = f"{len(checks['failures'])} failed subprocess runs" if checks["failures"] else "no failed runs"
     return (
@@ -244,6 +291,7 @@ def bench_block(run: Path) -> str:
             ],
             body,
         )
+        + onnx_note
         + f"\n\nLatency is per batch. p95 needs at least 20 samples, p99 at least 100. {fail}.\n\n"
         + run_line(run)
     )
@@ -409,6 +457,7 @@ def blocks(bench: Path) -> dict[str, str]:
         ("headline", "quality", headline_block),
         ("calibration", "calibration", calibration_block),
         ("shift", "shift", shift_block),
+        ("seeds", "seeds", seeds_block),
         ("bench", "bench-full", bench_block),
         ("onnx", "onnx", onnx_block),
     ):

@@ -191,3 +191,45 @@ def test_shift_study_recalibration_is_threshold_only(in_tmp):
     test = sorted((out / "_data" / "shift" / "position" / "1" / "test" / "good").glob("*.png"))
     assert not {p.read_bytes() for p in recal} & {p.read_bytes() for p in test}
     assert "→" in report.shift_block(out)
+
+
+@needs_torch
+def test_bench_times_onnx_backend(in_tmp, monkeypatch):
+    pytest.importorskip("onnxruntime")
+    from visionedge import bench, report
+
+    args = types.SimpleNamespace(
+        profile="smoke",
+        repeats=1,
+        root=str(in_tmp / "runs"),
+        seed=1,
+        weights=None,
+        random_backbone=0,
+        threads=1,
+        timeout=300,
+    )
+    monkeypatch.setitem(bench.PROFILES, "smoke", (("padim",), (64,), (16,), (1,), 1, 4))
+    out = bench.run(args)
+    rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert sorted(r["backend"] for r in rows) == ["onnx", "torch"]
+    torch_row, onnx_row = sorted(rows, key=lambda r: r["backend"] == "onnx")
+    assert onnx_row["image_auroc"] == pytest.approx(torch_row["image_auroc"], abs=1e-6)
+    assert "ONNX Runtime" in report.bench_block(out)
+
+
+def test_seeds_study_refits_per_seed(in_tmp):
+    from visionedge import report, studies
+
+    args = types.SimpleNamespace(
+        root=str(in_tmp / "runs"),
+        seeds=[3, 4],
+        size=64,
+        detectors=["pixel"],
+        weights=None,
+        random_backbone=None,
+    )
+    out = studies.seeds_study(args)
+    rows = [json.loads(line) for line in (out / "results.jsonl").read_text().splitlines()]
+    assert [r["seed"] for r in rows] == [3, 4]
+    assert rows[0]["dataset_version"] != rows[1]["dataset_version"]
+    assert "2 seeds (3, 4)" in report.seeds_block(out)
