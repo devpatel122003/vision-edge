@@ -365,6 +365,33 @@ with test-split good scores, then recalibrates on half of the test good
 images and checks false rejection on the other half.
 
 <!-- BEGIN GENERATED: drift -->
+| data | detector | drift AUC | median score: calibration → test normal | false rejection: frozen | false rejection: recalibrated | recall: frozen | recall: recalibrated |
+|---|---|---|---|---|---|---|---|
+| candle | pixel | 0.505 | 0.3824 → 0.3825 | 5.0% | 5.6% | 32.0% | 26.5% |
+| candle | pixel-aligned | 0.544 | 0.8706 → 0.9217 | 2.0% | 3.1% | 27.0% | 30.5% |
+| candle | patch-v1 | 0.477 | 1.243 → 1.242 | 6.0% | 1.9% | 32.0% | 24.0% |
+| candle | patchcore | 0.502 | 1.361 → 1.363 | 6.0% | 3.9% | 79.0% | 71.0% |
+| candle | patchcore-ref | 0.531 | 1.303 → 1.308 | 4.0% | 3.7% | 67.0% | 65.0% |
+| candle | padim | 0.471 | 11.64 → 11.71 | 5.0% | 2.9% | 32.0% | 21.5% |
+| candle | autoencoder | 0.537 | 0.02393 → 0.02458 | 4.0% | 2.8% | 19.0% | 14.5% |
+| capsules | pixel | 0.583 | 0.379 → 0.3846 | 8.3% | 1.8% | 8.0% | 7.0% |
+| capsules | pixel-aligned | 0.561 | 2.306 → 2.371 | 8.3% | 1.6% | 8.0% | 1.5% |
+| capsules | patch-v1 | 0.510 | 1.899 → 1.909 | 3.3% | 1.6% | 9.0% | 5.5% |
+| capsules | patchcore | 0.458 | 2.536 → 2.527 | 3.3% | 1.6% | 40.0% | 32.0% |
+| capsules | patchcore-ref | 0.470 | 2.418 → 2.398 | 3.3% | 4.7% | 22.0% | 28.5% |
+| capsules | padim | 0.578 | 15.69 → 16.7 | 3.3% | 4.7% | 11.0% | 11.0% |
+| capsules | autoencoder | 0.440 | 0.05973 → 0.05822 | 0.0% | 1.8% | 3.0% | 8.0% |
+| pcb1 | pixel | 0.590 | 0.3979 → 0.4472 | 8.0% | 2.8% | 16.0% | 10.5% |
+| pcb1 | pixel-aligned | 0.620 | 1.661 → 1.758 | 8.0% | 3.1% | 29.0% | 19.0% |
+| pcb1 | patch-v1 | 0.572 | 1.918 → 1.955 | 8.0% | 4.8% | 44.0% | 26.5% |
+| pcb1 | patchcore | 0.529 | 1.846 → 1.849 | 9.0% | 2.8% | 74.0% | 50.0% |
+| pcb1 | patchcore-ref | 0.554 | 1.786 → 1.79 | 7.0% | 4.7% | 55.0% | 44.5% |
+| pcb1 | padim | 0.598 | 10.26 → 10.97 | 14.0% | 3.8% | 66.0% | 27.5% |
+| pcb1 | autoencoder | 0.496 | 0.05992 → 0.05999 | 6.0% | 4.3% | 4.0% | 3.5% |
+
+Drift AUC: probability that a test-split normal image scores above a calibration normal image (0.5 = same distribution). Recalibrated: conformal 5% threshold fitted on half of the test normals (split by a hash of the file name, about 54 images) and evaluated on the other half and all anomalous images, then the halves swapped and the two results averaged. The model is unchanged.
+
+Source: [`benchmarks/20261222T050550Z-drift/results.jsonl`](benchmarks/20261222T050550Z-drift/results.jsonl) · revision `2f0a3c74a0` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: drift -->
 
 Reading: on candle the two score distributions match (drift AUC 0.47 to
