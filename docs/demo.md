@@ -1,8 +1,18 @@
 # Demo script (75 seconds)
 
-No video has been recorded yet. This is the script and the exact steps to
-record one. Everything shown is real output from a fresh checkout; the data
-is synthetic.
+A silent screen capture that follows this script is committed as
+[`docs/images/demo.mp4`](images/demo.mp4) (52 s) and
+[`docs/images/demo.gif`](images/demo.gif). It was recorded by
+[`scripts/record_demo.py`](../scripts/record_demo.py), which drives the real
+viewer with Playwright and stitches screenshots with ffmpeg; nothing is
+staged or edited. A narrated version is still to be recorded by hand with the
+script below. The data is synthetic.
+
+To re-record the silent version from a fresh checkout (after the steps below):
+
+```bash
+VISIONEDGE_WEIGHTS=resnet18-f37072fd.pth python scripts/record_demo.py
+```
 
 ## Before recording
 
