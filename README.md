@@ -31,7 +31,7 @@ perfect:
 | synthetic-v2 | patch-v1 | 0.999 [0.996, 1.000] | 39 of 40 | 0 of 40 |
 | synthetic-v2 | patchcore | 1.000 [1.000, 1.000] | 40 of 40 | 1 of 40 |
 
-Source: [`../benchmarks/20261222T021134Z-quality/results.jsonl`](../benchmarks/20261222T021134Z-quality/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
+Source: [`benchmarks/20261222T021134Z-quality/results.jsonl`](benchmarks/20261222T021134Z-quality/results.jsonl) · revision `adb34e8bd9` · seed 7 · Intel(R) Xeon(R) Processor @ 2.10GHz, 2 threads · Python 3.13.18, torch 2.16.0+cpu
 <!-- END GENERATED: headline -->
 
 The catch: shift the part by 4 px and PatchCore and PaDiM still rank good
